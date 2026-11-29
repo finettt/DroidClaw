@@ -21,7 +21,7 @@ DroidClaw maintains a private, sandboxed directory on your device. No other app 
 | `home/documents/` | User documents |
 | `home/scripts/` | Python and shell scripts |
 | `home/notes/` | Text notes |
-| `tmp/` | Temporary files (cleared between sessions) |
+| `tmp/` | Temporary files |
 | `uploads/` | Files you attach to the chat (max 50 MB each) |
 | `.agent/` | Agent identity and configuration (read-only for the agent) |
 | `.agent/memory/` | Long-term memory entries |
@@ -46,16 +46,16 @@ Tapping any file opens a dialog with two choices:
 
 | Option | Behavior |
 |---|---|
-| **View in app** | Opens an internal viewer dialog that renders the raw text content directly inside DroidClaw. Large files are automatically truncated to the first 10 000 lines; a notice is shown at the end if truncation occurred. |
+| **View in app** | Opens the full-screen internal viewer. Markdown files (`.md`) are rendered with formatting; all other text files are shown in a monospace font with syntax highlighting. Files are automatically truncated to the first 10 000 lines; a notice is shown at the end if truncation occurred. |
 | **Open with external app** | Shares the file via Android's standard intent chooser so you can open it in any compatible app (text editor, PDF reader, image viewer, etc.). |
 
 ### Supported file types for in-app viewing
 
-The internal viewer displays the plain-text content of any file. It works best for:
+The internal viewer displays the text content of any file. It works best for:
 
-- Markdown (`.md`)
+- Markdown (`.md`) — rendered with full formatting
+- Source code (`.py`, `.js`, `.java`, `.kt`, `.sh`, `.yaml`, `.yml`) — syntax highlighted
 - Plain text (`.txt`, `.log`, `.csv`)
-- Source code (`.py`, `.js`, `.java`, `.kt`, `.sh`, `.yaml`, `.yml`)
 - Data files (`.json`, `.xml`)
 
 Binary files (images, PDFs, etc.) are better opened with an external app.
@@ -121,6 +121,6 @@ Files appear in the workspace through several routes:
 
 - Use the **internal viewer** for a quick peek at a script or note without leaving DroidClaw.
 - Use **Open with external app** to edit a file in your preferred text editor, then ask the agent to re-read it.
-- The `tmp/` directory is a good place for scratch files — the agent may clear it between tasks.
+- The `tmp/` directory is a good place for scratch files.
 - If you cannot find a file the agent mentioned, check `tmp/` and `home/documents/` first.
 - The `.agent/skills/` directory contains the Markdown skill definitions you can browse to understand what the agent can do. See the [Skills Browser](settings.md) for a dedicated UI.

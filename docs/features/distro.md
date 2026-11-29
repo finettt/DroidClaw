@@ -8,7 +8,7 @@ Tap **Install Ubuntu**. DroidClaw downloads the pinned Ubuntu base archive, veri
 
 The image and downloaded archive live in the app-private `files/distro/` directory. They are excluded from Android backup. **Delete image** removes both.
 
-The bootstrap only installs the image. It does not change the shell backend or route `execute_shell` through PRoot.
+This is the default shell backend: once the image is ready, `execute_shell` runs through it via PRoot.
 
 ## Disk limit
 

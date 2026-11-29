@@ -12,7 +12,7 @@ DroidClaw downloads the pinned Ubuntu base archive, verifies its SHA-256 digest,
 
 The image and downloaded archive live in the app-private `files/distro/` directory. They are excluded from Android backup. Tap **Delete image** to remove both.
 
-Enabling the environment does not change how shell commands run. It only provides the image. The shell backend must also be set to the local device backend so `execute_shell` runs through the image.
+The `local` backend option in Agent Settings routes `execute_shell` through the image via PRoot — this is the default. The only alternative backend is `ssh` (a remote host you configure).
 
 ## Disk footprint and limit
 

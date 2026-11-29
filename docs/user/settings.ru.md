@@ -38,25 +38,8 @@ Once a provider is added, you can select which specific models are available for
 
 Выберите более высокий уровень для задач, требующих больше рассуждений или планирования, и более низкий, чтобы сэкономить токены на простых вопросах.
 
-- **Context Window**: Configure how much conversation history is sent to the model.
 - **Require Approval**: Ask for confirmation before executing tools that can change state.
 - **Stream Responses**: When enabled (default), LLM text is streamed live over SSE as it is generated, instead of waiting for the full answer. Disable it if a provider does not support streaming.
-- **System Prompt**: Customize the "Soul" of your agent. This defines its personality and core instructions.
-
-## Файловая система и рабочая область
-
-DroidClaw работает в изолированной директории.
-
-- **Workspace Path**: View where your agent's files are stored on your device.
-- **Clear Workspace**: Delete all files created by the agent.
-- **Import/Export**: Move files between the DroidClaw sandbox and your phone's public storage.
-
-## Среда Python
-
-В приложение встроен интерпретатор Python 3.11.
-
-- **Pip Packages**: View or install additional Python libraries for the agent to use in scripts.
-- **Scripts Directory**: Manage the Python scripts the agent has access to.
 
 ## Shell
 
@@ -64,7 +47,7 @@ The agent can run shell commands through the `execute_shell` tool. See [Agent To
 
 - **Shell Access**: Master toggle for the shell tool. Off by default.
 - **Backend**:
-    - `local` — commands run on your phone, inside the app's sandbox.
+    - `local` — команды запускаются через установленный образ Ubuntu через PRoot (см. [Установка окружения Linux](../features/distro.ru.md)). Это значение по умолчанию; обычного shell-бэкенда устройства нет.
     - `ssh` — commands run on a remote host you configure.
 - **Timeout**: How long a command may run before it is killed (default: 30 seconds).
 
@@ -95,7 +78,7 @@ When the backend is set to `ssh`, configure the remote connection:
 
 ## Веб-инструменты
 
-- **Web tools**: Enables the `fetch_page` tool, which fetches a public web page and returns its readable content as Markdown or plain text (section targeting, truncation). Enabled by default (opt-out). SSRF protection blocks private/loopback addresses; only http(s) URLs with allowlisted content types are fetched. Note: page fetches run from your device's own network. See [Agent Tools](../features/agent-tools.md).
+- **Web tools**: Enables the `fetch_page` and `web_search` tools. `fetch_page` fetches a public web page and returns its readable content as Markdown or plain text (section targeting, truncation); enabled by default (opt-out), SSRF protection blocks private/loopback addresses, only http(s) URLs with allowlisted content types are fetched. `web_search` runs a query against your own SearXNG instance and returns results — it is only available once you configure a **SearXNG URL** below the toggle (empty = unavailable). Note: requests run from your device's own network. See [Agent Tools](../features/agent-tools.md).
 
 ## Самоулучшение (обучение GUIDELINES.md)
 
@@ -106,7 +89,6 @@ When the backend is set to `ssh`, configure the remote connection:
 - The analysis call goes to your configured LLM provider, so the recent transcript leaves the device — disable the toggle if you don't want that.
 - The file is capped at 8 KB, written atomically with a `.bak` backup, and identical output is never re-written.
 - You can inspect and hand-edit the learned guidelines in the Memory Browser.
-- Design details: [Self-Improvement plan](../features/self-improvement-plan.md).
 
 ## Задачи по расписанию (Cron) и Heartbeat
 
