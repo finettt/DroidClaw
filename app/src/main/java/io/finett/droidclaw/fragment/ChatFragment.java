@@ -396,6 +396,9 @@ public class ChatFragment extends Fragment {
         workspaceManager = new WorkspaceManager(requireContext());
         try {
             workspaceManager.initializeWithSkills();
+            // tmp/ is scratch space written during agent runs; clear the previous
+            // session's leftover files so the directory does not grow unboundedly.
+            workspaceManager.clearTempDirectory();
             Log.d(TAG, "Workspace initialized");
         } catch (Exception e) {
             Log.e(TAG, "Failed to initialize workspace", e);
