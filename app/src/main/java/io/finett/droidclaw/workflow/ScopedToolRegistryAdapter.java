@@ -87,7 +87,7 @@ public final class ScopedToolRegistryAdapter extends ToolRegistry {
 
     @Override
     public boolean requiresShellAccess(String toolName) {
-        return "execute_shell".equals(toolName) || "execute_python".equals(toolName);
+        return "execute_shell".equals(toolName);
     }
 
     @Override

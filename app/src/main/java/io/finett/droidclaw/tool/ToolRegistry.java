@@ -7,12 +7,9 @@ import com.google.gson.JsonObject;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import io.finett.droidclaw.calendar.CalendarRepository;
 import io.finett.droidclaw.filesystem.VirtualFileSystem;
@@ -63,13 +60,6 @@ import io.finett.droidclaw.util.SettingsManager;
 import io.finett.droidclaw.tool.impl.RunWorkflowTool;
 
 public class ToolRegistry {
-    private static final String TOOL_EXECUTE_SHELL = "execute_shell";
-    private static final String TOOL_EXECUTE_PYTHON = "execute_python";
-
-    private static final Set<String> SHELL_ACCESS_TOOLS = new HashSet<>(Arrays.asList(
-        TOOL_EXECUTE_SHELL,
-        TOOL_EXECUTE_PYTHON
-    ));
 
     private final Map<String, Tool> tools = new HashMap<>();
     private final Context context;
@@ -269,7 +259,7 @@ public class ToolRegistry {
     }
 
     public boolean requiresShellAccess(String toolName) {
-        return SHELL_ACCESS_TOOLS.contains(toolName);
+        return "execute_shell".equals(toolName);
     }
 
     private void registerTool(Tool tool) {

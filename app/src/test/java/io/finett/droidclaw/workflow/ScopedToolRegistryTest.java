@@ -75,7 +75,7 @@ public class ScopedToolRegistryTest {
         Set<String> approvalTools = new java.util.HashSet<>(Arrays.asList(
                 "calendar_create_event", "calendar_delete_event", "calendar_update_event",
                 "create_task", "delete_file", "delete_task",
-                "edit_file", "execute_python", "execute_shell",
+                "edit_file", "execute_shell",
                 "kill_background_process", "open_app", "write_file"));
 
         List<String> nodeTools = Arrays.asList("read_file", "write_file", "execute_shell");
