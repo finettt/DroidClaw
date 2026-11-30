@@ -37,25 +37,8 @@ Adjust how the agent interacts and processes tasks:
 - **API parameter**: for reasoning-capable models the effort is sent to the provider (OpenAI `reasoning_effort`, Anthropic `output_config.effort`). It is only sent when the selected model actually flags reasoning; the turn budget always applies regardless of the model.
 
 Pick a higher level for tasks that need more planning or deeper reasoning, and a lower one to save tokens on quick questions.
-- **Context Window**: Configure how much conversation history is sent to the model.
 - **Require Approval**: Ask for confirmation before executing tools that change state.
 - **Stream Responses**: When enabled (default), LLM text is streamed live over SSE as it is generated, instead of waiting for the full answer. Disable it if a provider does not support streaming.
-- **System Prompt**: Customize the "Soul" of your agent. This defines its personality and core instructions.
-
-## Filesystem & Workspace
-
-DroidClaw operates in a sandboxed directory.
-
-- **Workspace Path**: View where your agent's files are stored on your device.
-- **Clear Workspace**: Delete all files created by the agent.
-- **Import/Export**: Move files between the DroidClaw sandbox and your phone's public storage.
-
-## Python Environment
-
-The app includes a bundled Python 3.11 interpreter.
-
-- **Pip Packages**: View or install additional Python libraries for the agent to use in scripts.
-- **Scripts Directory**: Manage the Python scripts the agent has access to.
 
 ## Shell
 
@@ -63,7 +46,7 @@ The agent can run shell commands through the `execute_shell` tool. See [Agent To
 
 - **Shell Access**: Master toggle for the shell tool. Off by default.
 - **Backend**:
-    - `local` — commands run on your phone, inside the app's sandbox.
+    - `local` — commands run through the installed Ubuntu image via PRoot (see [Linux distro bootstrap](../features/distro.md)). This is the default; there is no plain on-device shell backend.
     - `ssh` — commands run on a remote host you configure.
 - **Timeout**: How long a command may run before it is killed (default: 30 seconds).
 
@@ -94,7 +77,7 @@ When the backend is set to `ssh`, configure the remote connection:
 
 ## Web tools
 
-- **Web tools**: Enables the `fetch_page` tool, which fetches a public web page and returns its readable content as Markdown or plain text (section targeting, truncation). Enabled by default (opt-out). SSRF protection blocks private/loopback addresses; only http(s) URLs with allowlisted content types are fetched. Note: page fetches run from your device's own network. See [Agent Tools](../features/agent-tools.md).
+- **Web tools**: Enables the `fetch_page` and `web_search` tools. `fetch_page` fetches a public web page and returns its readable content as Markdown or plain text (section targeting, truncation); enabled by default (opt-out), SSRF protection blocks private/loopback addresses, only http(s) URLs with allowlisted content types are fetched. `web_search` runs a query against your own SearXNG instance and returns results — it is only available once you configure a **SearXNG URL** below the toggle (empty = unavailable). Note: requests run from your device's own network. See [Agent Tools](../features/agent-tools.md).
 
 ## Self-Improvement (Guidelines Learning)
 
@@ -105,7 +88,6 @@ Notes:
 - The analysis call goes to your configured LLM provider, so the recent transcript leaves the device — disable the toggle if you don't want that.
 - The file is capped at 8 KB, written atomically with a `.bak` backup, and identical output is never re-written.
 - You can inspect and hand-edit the learned guidelines in the Memory Browser.
-- Design details: [Self-Improvement plan](../features/self-improvement-plan.md).
 
 ## Cron Tasks & Heartbeat
 
