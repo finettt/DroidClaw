@@ -1455,8 +1455,6 @@ public class ChatFragment extends Fragment {
 
         switch (toolName) {
             case "execute_shell":     return "Running shell command...";
-            case "execute_python":    return "Executing Python script...";
-            case "pip_install":       return "Installing Python package...";
             case "read_file":         return "Reading file...";
             case "write_file":        return "Writing file...";
             case "edit_file":         return "Editing file...";

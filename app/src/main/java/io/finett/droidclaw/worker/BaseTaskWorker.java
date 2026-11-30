@@ -56,8 +56,7 @@ public abstract class BaseTaskWorker extends Worker {
      * exfiltrate data or execute arbitrary code.
      */
     private static final Set<String> BACKGROUND_DENIED_TOOLS = new HashSet<>(Arrays.asList(
-        "execute_shell",
-        "execute_python"
+        "execute_shell"
     ));
 
     private static final String SECURITY_CHANNEL_ID = "droidclaw_security";

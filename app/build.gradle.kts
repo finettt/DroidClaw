@@ -28,7 +28,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
 
-        // Chaquopy configuration - ABI filters
+        // ABI filters — PRoot distro binaries ship for these ABIs only (see scripts/fetch-proot-binaries.py)
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }

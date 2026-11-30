@@ -23,7 +23,7 @@
             gradle
             gh
 
-            # Python for Chaquopy build
+            # Python for the PRoot binary fetch script (scripts/fetch-proot-binaries.py)
             python311
 
             # Build tools
@@ -34,10 +34,6 @@
           shellHook = ''
             export JAVA_HOME="${pkgs.jdk21}/lib/openjdk"
             export GRADLE_OPTS="-Dorg.gradle.java.home=$JAVA_HOME ''${GRADLE_OPTS:-}"
-
-            # Python for Chaquopy
-            export PYTHON="${pkgs.python311}/bin/python3.11"
-            export PYTHON_VERSION="3.11"
 
             # Aliases for common tasks
             alias build-app="./gradlew assembleDebug"
@@ -50,7 +46,6 @@
 
             echo "DroidClaw dev shell with Python support"
             echo "JAVA_HOME=$JAVA_HOME"
-            echo "PYTHON=$PYTHON"
             java -version
             python3 --version
             echo ""
