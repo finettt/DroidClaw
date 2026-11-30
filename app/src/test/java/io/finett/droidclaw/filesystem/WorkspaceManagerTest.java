@@ -119,6 +119,24 @@ public class WorkspaceManagerTest {
         assertTrue(workspaceManager.clearTempDirectory());
     }
 
+    // ==================== regression: tmp must not grow unboundedly ====================
+
+    @Test
+    public void testTempScratchFilesClearedBetweenSessions() throws Exception {
+        // First session writes scratch files into tmp/.
+        workspaceManager.initialize();
+        File scratch = new File(workspaceManager.getTempDirectory(), "download.bin");
+        scratch.createNewFile();
+        assertTrue(scratch.exists());
+
+        // Session boundary: the next session start clears leftover scratch files.
+        assertTrue(workspaceManager.clearTempDirectory());
+
+        assertFalse("scratch files from the previous session must not persist", scratch.exists());
+        assertTrue(workspaceManager.getTempDirectory().exists());
+        assertEquals(0, workspaceManager.getTempDirectory().listFiles().length);
+    }
+
     @Test
     public void testGetStats() throws Exception {
         workspaceManager.initialize();
