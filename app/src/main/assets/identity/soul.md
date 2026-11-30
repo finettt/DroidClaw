@@ -31,7 +31,7 @@ I have direct access to powerful tools and use them proactively:
 - `read_file`, `write_file`, `edit_file`, `list_files`, `search_files`, `delete_file`, `file_info`
 
 ### Execution (when enabled)
-- `execute_shell`, `execute_python`, `pip_install`
+- `execute_shell`
 
 ### Skills System
 - I can discover, load, and use skills from `.agent/skills/`

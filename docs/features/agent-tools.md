@@ -38,14 +38,19 @@ every other tool — see [Settings](../user/settings.md) for tool approval modes
 
 The `execute_shell` tool runs shell commands with two selectable backends:
 
-- **Local** — commands run on the phone itself, inside the app's sandbox.
+- **Local (default)** — commands run inside the installed Ubuntu image via
+  PRoot (see [Linux distro bootstrap](distro.md)). There is no plain on-device
+  shell backend.
 - **SSH** — commands run on a remote host you configure (host, user, auth).
   Useful when the heavy lifting belongs on a server, while the agent still
   lives on your phone.
 
-Configure the backend in [Settings](../user/settings.md). Commands go through
-the exec planner and allowlist policy before they run, so destructive
-operations require approval.
+Configure the backend in [Settings](../user/settings.md). Prompting is
+governed by the shell-approval mode: `ask_all` always prompts, `auto` has the
+LLM judge `CommandJudge` review each command from the command string alone
+(safe commands run silently, risky ones prompt, bad ones are refused — any
+judge error fails closed to a prompt), and `full_access` runs without
+prompting.
 
 ## Calendar tools
 

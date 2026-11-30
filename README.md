@@ -16,7 +16,7 @@
 	</p>
 </div>
 
-**DroidClaw** is a personal AI assistant that runs on your phone **without root**, as a native Android/Java app. You don't need to download enormous Node.js builds. ~48MB is all you need (even with an embedded Python interpreter).
+**DroidClaw** is a personal AI assistant that runs on your phone **without root**, as a native Android/Java app. You don't need to download enormous Node.js builds.
 
 DroidClaw is designed to be more than just an assistant; it is designed to be a work partner.
 
@@ -39,7 +39,7 @@ Go through the onboarding screen, and you are ready to go! If you want to set up
 <table align="center">
 <tr align="center">
 <th><p align="center">Chat</p></th>
-<th><p align="center">Python Execution</p></th>
+<th><p align="center">Shell in Linux</p></th>
 <th><p align="center">File Operations</p></th>
 </tr>
 <tr>
@@ -49,16 +49,16 @@ Go through the onboarding screen, and you are ready to go! If you want to set up
 </tr>
 <tr>
 <td align="center">Ask questions, get answers</td>
-<td align="center">Run scripts on-device</td>
+<td align="center">Run shell commands in the on-device Linux image</td>
 <td align="center">Create and manage files</td>
 </tr>
 </table>
 
 # Highlights
 
-- **Bundled Python 3.11:** The agent can execute any scripts to help you.
+- **On-device Linux:** A pinned Ubuntu image (PRoot, no root) gives the agent a real shell with `apt` and `pip`. See [Linux distro bootstrap](docs/features/distro.md).
 - **Sandboxed environment:** The agent works in its own filesystem and can't touch your data.
-- **Shell, on-device or remote:** The agent runs shell commands locally in its sandbox, or on a remote host over the SSH backend.
+- **Shell, on-device or remote:** The agent runs shell commands in the on-device Linux image, or on a remote host over the SSH backend.
 - **Device control:** The agent can list and open apps and operate the screen — tap, swipe, type, and read the UI tree. See [agent tools](docs/features/agent-tools.md).
 - **Calendar integration:** The agent reads and manages your device calendar — list calendars and events, create, update, and delete events. See [calendar](docs/features/calendar.md).
 - **Workflows:** Fan one request out into several focused subagents from a reviewed JSON file — with scoped tools and content-bound approval. Templates included. See [workflows](docs/features/workflows.md).

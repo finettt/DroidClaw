@@ -3,7 +3,7 @@ name: presentation-editor
 description: Create, read, and modify PowerPoint (.pptx) presentations. Use when the user wants to build or edit slide decks, add charts, images, tables, or formatted text to presentations.
 category: document-processing
 tags: powerpoint, pptx, presentation, slides, office, charts, tables
-required_tools: execute_python, read_file, write_file
+required_tools: execute_shell, read_file, write_file
 ---
 
 # Presentation Editor Skill
@@ -39,7 +39,7 @@ Use this skill when:
 
 1. Determine the operation: create new, read/inspect, or modify existing
 2. If modifying, read the file first to understand slide count and layout
-3. Use `execute_python` with `python-pptx` code
+3. Use the distro Python via `execute_shell` with `python-pptx` code (install it first with `pip install python-pptx` if missing)
 4. Save the result to a named `.pptx` file
 5. Report the output path and a summary of changes to the user
 
@@ -223,7 +223,7 @@ print("Saved: image_slide.pptx")
 **User:** "Read this .pptx and tell me what's on each slide"
 
 **Your approach:**
-1. Use `execute_python` to open and iterate the presentation
+1. Open and iterate the presentation with the distro Python via `execute_shell`
 2. Print title and body text per slide
 3. Report findings to the user
 

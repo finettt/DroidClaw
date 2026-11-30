@@ -3,7 +3,7 @@ name: document_editor
 description: Create, read, and modify Word (.docx) and Excel (.xlsx/.xls) documents. Use when the user wants to work with office documents.
 category: document-processing
 tags: word, excel, docx, xlsx, office, document, spreadsheet
-required_tools: execute_python, read_file, write_file
+required_tools: execute_shell, read_file, write_file
 ---
 
 # Document Editor Skill
@@ -33,7 +33,7 @@ Use this skill when:
 
 1. Identify the document type (.docx vs .xlsx) and required operation
 2. Read the file first to understand its structure if modifying
-3. Use Python's `execute_python` tool with appropriate library
+3. Use the distro Python via `execute_shell` (e.g. `python3 - <<'EOF' ... EOF`) with the appropriate library (install it first with `pip install <lib>` if missing)
 4. Save the result to a new file or overwrite (confirm with user)
 5. Return the file to the user or confirm changes
 
@@ -107,7 +107,7 @@ doc.save('output.docx')
 **User:** "Read this Excel file and tell me what's in it"
 
 **Your approach:**
-1. Use `execute_python` with script to load and inspect the file
+1. Load and inspect the file with the distro Python via `execute_shell`
 2. Print sheet names, dimensions, sample data
 3. Present findings to user
 
