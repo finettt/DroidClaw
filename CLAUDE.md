@@ -15,29 +15,6 @@ pointers. If a comment needs a reference, link to a real file in the repo
 (source, docs under `docs/`, test assets under `app/src/main/assets/`), or state
 the rule in prose. The general comment policy lives in CONTRIBUTING.md ("Comments").
 
-## Nix System Requirement
-
-**When working on a Nix-based Linux system (NixOS, Nix Darwin), always use the Nix development shell.**
-
-The project requires JDK 21 (via Nix) for compilation. The system's default JDK may be a different version and will cause build failures (e.g., Kotlin compiler rejects unsupported Java versions).
-
-```bash
-nix develop          # Enter development shell with JDK 21, Gradle, Python 3.11
-./gradlew assembleDebug    # Build debug APK (alias: build)
-./gradlew testDebugUnitTest    # Run unit tests (alias: test)
-./gradlew lintDebug    # Run linting (alias: lint)
-./gradlew installDebug # Install to connected device (alias: install)
-./gradlew clean        # Clean build artifacts (alias: clean)
-```
-
-**Always wrap Gradle commands inside `nix develop --command`** when running them manually from the terminal:
-
-```bash
-nix develop --command ./gradlew testDebugUnitTest
-```
-
-Or use the shell alias `test-unit-app` (provided by the Nix shell profile).
-
 ## Build and Test Commands
 
 DroidClaw is an Android application using Gradle with Nix for reproducible builds.
@@ -59,7 +36,7 @@ nix develop          # Enter development shell with JDK 21, Gradle, Python 3.11
 ./gradlew assembleDebug
 ```
 
-Requires JDK 21 and Python 3.11 for Chaquopy.
+Requires JDK 21 and Python 3.11 (for the PRoot binary fetch script).
 
 ### Running Tests
 
@@ -106,13 +83,12 @@ The agent uses an iterative tool-calling loop (`AgentLoop.java`):
 | `LlmApiService` | OpenAI-compatible API client (OkHttp + Gson) |
 | `AgentLoop` | Iterative tool-calling workflow |
 | `IdentityManager` | Loads and manages identity documents (soul.md, user.md) |
-| `ToolRegistry` | Manages all tools (file, shell, python) |
+| `ToolRegistry` | Manages all tools (file, shell, calendar, screen, web, workflow, ...) |
 | `Tool` interface | All tools implement getName(), getDefinition(), execute() |
 | `VirtualFileSystem` | Sandboxed filesystem operations |
 | `WorkspaceManager` | Workspace directory structure (.agent/skills/, identity files) |
 | `PathValidator` | Prevents path traversal attacks |
-| `ShellExecutor` | ProcessBuilder wrapper for shell commands |
-| `PythonExecutor` | Chaquopy-based Python execution |
+| `ShellExecutor` | Shell execution through the selected backend (`ShellBackendFactory`: PRoot distro image by default, or SSH) |
 | `ChatRepository` | SharedPreferences persistence for messages/sessions |
 | `SettingsManager` | JSON-based settings (providers, models, agent config) |
 
@@ -127,9 +103,11 @@ The agent uses an iterative tool-calling loop (`AgentLoop.java`):
 ### Tools
 
 - `read_file`, `write_file`, `edit_file`, `list_files`, `delete_file`, `search_files`, `file_info` - Virtual filesystem
-- `execute_shell` - Shell commands (requires shell access)
-- `execute_python` / `pip_install` - Python execution (requires shell access)
+- `execute_shell` - Shell commands via the PRoot Ubuntu image (default) or an SSH host (requires shell access; approval governed by the shell-approval mode)
 - `calendar_list_calendars`, `calendar_list_events`, `calendar_create_event`, `calendar_update_event`, `calendar_delete_event` - Device calendar via `CalendarContract` (requires `calendarEnabled` + READ/WRITE_CALENDAR permissions; write tools require approval)
+- `list_apps`, `open_app` - App control; `screen_get_ui_tree`, `screen_tap`, `screen_swipe`, `screen_type_text`, `screen_perform_action` - Accessibility screen control
+- `fetch_page`, `web_search` - Web tools (web_search needs a SearXNG URL in agent settings)
+- `save_lesson`, `list_lessons` - Lesson memory (consolidated daily into `.agent/MEMORY.md`)
 
 ### Workflow System
 
@@ -250,8 +228,7 @@ Settings stored as JSON in SharedPreferences (`droidclaw_settings`):
 - **Markdown**: Markwon (core, strikethrough, tables, tasklist)
 - **HTTP**: OkHttp 4.12
 - **JSON**: Gson 2.10.1
-- **Python**: Chaquopy 15.0.1 (Python 3.11)
-- **Min SDK**: 22 (Android 5.1)
+- **Min SDK**: 24 (Android 7.0)
 - **Target SDK**: 35
 
 ## Development Notes

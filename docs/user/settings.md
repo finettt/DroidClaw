@@ -49,6 +49,10 @@ The agent can run shell commands through the `execute_shell` tool. See [Agent To
     - `local` — commands run through the installed Ubuntu image via PRoot (see [Linux distro bootstrap](../features/distro.md)). This is the default; there is no plain on-device shell backend.
     - `ssh` — commands run on a remote host you configure.
 - **Timeout**: How long a command may run before it is killed (default: 30 seconds).
+- **Shell approval mode**:
+    - `ask_all` — every command asks for your confirmation (default).
+    - `auto` — an LLM judge (`CommandJudge`) reviews each command from the command string alone and either lets safe ones run silently, prompts you for risky ones, or refuses outright. Any judge error fails closed to a prompt.
+    - `full_access` — commands run without prompting. Use only on trusted machines; it bypasses all per-command review.
 
 ### SSH Backend
 
@@ -88,6 +92,8 @@ Notes:
 - The analysis call goes to your configured LLM provider, so the recent transcript leaves the device — disable the toggle if you don't want that.
 - The file is capped at 8 KB, written atomically with a `.bak` backup, and identical output is never re-written.
 - You can inspect and hand-edit the learned guidelines in the Memory Browser.
+
+The agent also keeps a lesson store and long-term memory (`.agent/MEMORY.md`) — see [Memory](../features/memory.md).
 
 ## Cron Tasks & Heartbeat
 

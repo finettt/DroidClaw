@@ -50,6 +50,10 @@ The agent can run shell commands through the `execute_shell` tool. See [Agent To
     - `local` — команды запускаются через установленный образ Ubuntu через PRoot (см. [Установка окружения Linux](../features/distro.ru.md)). Это значение по умолчанию; обычного shell-бэкенда устройства нет.
     - `ssh` — commands run on a remote host you configure.
 - **Timeout**: How long a command may run before it is killed (default: 30 seconds).
+- **Режим одобрения shell**:
+    - `ask_all` — каждая команда запрашивает подтверждение (по умолчанию).
+    - `auto` — LLM-судья (`CommandJudge`) оценивает каждую команду только по строке команды и либо прогоняет безопасные без вопроса, либо спрашивает вас о рискованных, либо отказывает. Любая ошибка судьи приводит к вопросу (fail closed).
+    - `full_access` — команды выполняются без вопросов. Используйте только на доверенных устройствах; этот режим полностью обходит покомандный контроль.
 
 ### Backend SSH
 
@@ -89,6 +93,8 @@ When the backend is set to `ssh`, configure the remote connection:
 - The analysis call goes to your configured LLM provider, so the recent transcript leaves the device — disable the toggle if you don't want that.
 - The file is capped at 8 KB, written atomically with a `.bak` backup, and identical output is never re-written.
 - You can inspect and hand-edit the learned guidelines in the Memory Browser.
+
+Агент также ведёт хранилище уроков и долговременную память (`.agent/MEMORY.md`) — см. [Память](../features/memory.md).
 
 ## Задачи по расписанию (Cron) и Heartbeat
 

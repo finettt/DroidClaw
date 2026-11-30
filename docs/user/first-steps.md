@@ -34,5 +34,5 @@ Once onboarding is complete, you'll land in the **Chat** screen.
 ## Next Steps
 
 -   Configure more providers in [Settings](settings.md).
--   Learn about [Custom Skills](../reference/skills.md).
--   Explore the [File Browser](first-steps.md#file-browser).
+-   Browse and read agent skills from the **Skills** screen in Settings (the `.agent/skills/` directory holds the `SKILL.md` definitions — see [File Browser](file-browser.md)).
+-   Explore the [File Browser](file-browser.md).
