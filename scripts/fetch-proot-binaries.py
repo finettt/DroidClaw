@@ -16,6 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_ROOT = ROOT / "app" / "src" / "main" / "jniLibs"
 CACHE_ROOT = ROOT / "build" / "proot-binaries" / "debs"
 STAMP_PATH = OUTPUT_ROOT / ".proot-runtime.json"
+# Vendored copies under vendor/proot/ take precedence so builds never depend on
+# Termux pool retention; the mirrors remain as a fallback for libtalloc and
+# libandroid-shmem (and for re-fetching a deleted vendor file).
+VENDOR_ROOT = ROOT / "vendor" / "proot"
 BASE_URLS = (
     "https://packages.termux.dev/apt/termux-main",
     "https://grimler.se/termux/termux-main",
@@ -146,7 +150,25 @@ def outputs_are_current():
     return True
 
 
+def load_vendored(pin):
+    path = VENDOR_ROOT / Path(pin.archive).name
+    if not path.exists():
+        return None
+    data = path.read_bytes()
+    actual = sha256(data)
+    if actual != pin.sha256:
+        raise FetchError(
+            "SHA256 mismatch for vendored {}: expected {}, got {}".format(
+                path, pin.sha256, actual))
+    print("Using vendored copy: {}".format(path))
+    return data
+
+
 def download(pin):
+    vendored = load_vendored(pin)
+    if vendored is not None:
+        return vendored
+
     CACHE_ROOT.mkdir(parents=True, exist_ok=True)
     cached = CACHE_ROOT / Path(pin.archive).name
     if cached.exists():
