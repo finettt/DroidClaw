@@ -1,5 +1,5 @@
 {
-  description = "DroidClaw Android development shell with Python support";
+  description = "DroidClaw Android development shell";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -23,9 +23,6 @@
             gradle
             gh
 
-            # Python for the PRoot binary fetch script (scripts/fetch-proot-binaries.py)
-            python311
-
             # Build tools
             unzip
             which
@@ -38,16 +35,14 @@
             # Aliases for common tasks
             alias build-app="./gradlew assembleDebug"
             alias install-app="./gradlew installDebug"
-            # alias test="./gradlew test"
             alias test-unit-app="./gradlew testDebugUnitTest"
             alias test-instrumented-app="./gradlew connectedAndroidTest"
             alias lint-app="./gradlew lintDebug"
             alias clean-app="./gradlew clean"
 
-            echo "DroidClaw dev shell with Python support"
+            echo "DroidClaw dev shell"
             echo "JAVA_HOME=$JAVA_HOME"
             java -version
-            python3 --version
             echo ""
             echo "Available aliases: build-app, install-app, test-unit-app, test-instrumented-app, lint-app, clean-app"
           '';

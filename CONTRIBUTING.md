@@ -21,7 +21,7 @@ Thank you for your interest in contributing to DroidClaw! This guide covers ever
 |-------------|---------|-------|
 | Nix | Latest | Recommended — provides reproducible dev shell |
 | JDK | 21 | Required if not using Nix |
-| Python | 3.11 | Required for Chaquopy builds |
+| Python | 3.11 | Required for the PRoot binary fetch script (`scripts/fetch-proot-binaries.py`) |
 | Gradle | Managed by wrapper | Do not install separately |
 | Android SDK | API 35 | Installed automatically by Gradle |
 | `gh` CLI | Latest | Included in Nix dev shell, for GitHub operations |
@@ -38,7 +38,7 @@ curl -L https://nixos.org/nix/install | sh
 nix develop
 ```
 
-This automatically configures `JAVA_HOME`, `PYTHON`, and provides convenient shell aliases (`build-app`, `test-unit-app`, `lint-app`, etc.).
+This automatically configures `JAVA_HOME` and provides convenient shell aliases (`build-app`, `test-unit-app`, `lint-app`, etc.).
 
 ### Option B: Manual Setup
 
@@ -49,8 +49,9 @@ This automatically configures `JAVA_HOME`, `PYTHON`, and provides convenient she
 ```bash
 export JAVA_HOME=/path/to/jdk21
 export GRADLE_OPTS="-Dorg.gradle.java.home=$JAVA_HOME"
-export PYTHON=/path/to/python3.11
 ```
+
+Python 3.11 is only needed to run the PRoot binary fetch script (`scripts/fetch-proot-binaries.py`), not for building the app itself.
 
 ### Clone and Build
 
@@ -99,7 +100,7 @@ Requires an emulator or physical device:
 CI runs automatically on every push and PR to `main`:
 
 1. **Unit Tests** — `./gradlew testDebugUnitTest` + `./gradlew lintDebug`
-2. **Emulator Tests** — Sharded across API levels 34, 35, 36 (3 shards each) using `android-emulator-runner`
+2. **Emulator Tests** — Matrix of API levels 35 and 36 × 6 shards (12 emulator jobs) using `android-emulator-runner`
 
 Your PR must pass all CI checks before it can be merged.
 
@@ -108,45 +109,58 @@ Your PR must pass all CI checks before it can be merged.
 ```
 app/src/main/java/io/finett/droidclaw/
 ├── MainActivity.java          # Navigation hub with drawer
+├── accessibility/             # Accessibility screen control (tap/swipe/type, UI tree)
 ├── adapter/                   # RecyclerView adapters
-├── agent/                     # Agent loop, identity, memory, summarization
+├── agent/                     # Agent loop, identity, memory, summarization, guidelines learning
 ├── api/                       # LLM API client (OkHttp + Gson)
+├── approval/                  # Tool/command approval (CommandJudge)
+├── calendar/                  # Device calendar data source and repository
+├── chat/                      # Chat domain logic
 ├── filesystem/                # Virtual filesystem, path validation
-├── fragment/                  # UI fragments (chat, settings, providers, etc.)
+├── fragment/                  # UI fragments (Chat, Settings, SkillsBrowser, MemoryBrowser, FileBrowser/FileViewer, TaskHistory, CronJobs, providers, onboarding, ...)
 ├── model/                     # Data models (ChatMessage, Provider, Model, etc.)
-├── python/                    # Chaquopy Python execution, pip management
 ├── repository/                # SharedPreferences-based persistence
 ├── scheduler/                 # Cron job scheduling
 ├── service/                   # Background services (task scheduling, chat continuation)
-├── shell/                     # Shell command execution
+├── shell/                     # Shell execution; shell/distro/ holds the PRoot Ubuntu backend
 ├── tool/                      # Tool interface and registry
-│   └── impl/                  # Concrete tool implementations
-└── util/                      # Utility classes
+│   └── impl/                  # Concrete tool implementations (file, shell, calendar, screen, web, workflow, ...)
+├── update/                    # App self-update
+├── util/                      # Utility classes
+├── web/                       # Web fetch/search plumbing
+├── worker/                    # WorkManager workers
+└── workflow/                  # Multi-agent workflow parser, validator, runner
 
 app/src/main/assets/
 ├── heartbeat/                 # Heartbeat skill definition
-├── identity/                  # soul.md and user.md templates
-└── skills/                    # Built-in skills (each with SKILL.md)
+├── identity/                  # soul.md, user.md, guidelines.md templates
+├── skills/                    # Built-in skills (each with SKILL.md)
+├── workflows/                 # Template workflows (workflow-v1)
+└── workflow-v1.schema.json    # Workflow schema
 
 app/src/androidTest/           # Instrumented tests
 ├── adapter/                   # Adapter tests
 ├── agent/                     # Agent tests
+├── calendar/                  # Calendar tests
 ├── fragment/                  # Fragment UI tests
 ├── integration/               # End-to-end integration tests
-├── python/                    # Python execution tests
 ├── repository/                # Repository tests
 ├── scheduler/                 # Scheduler tests
 ├── service/                   # Service tests
+├── shell/                     # Shell backend tests
+├── tool/                      # Tool tests
 ├── ui/                        # Critical user journey UI tests
 ├── util/                      # Test helpers
 └── worker/                    # WorkManager worker tests
 ```
 
+See [docs/features/workflows.md](docs/features/workflows.md) for the multi-agent workflow system and [docs/features/memory.md](docs/features/memory.md) for the lesson/learning pipeline.
+
 ## Coding Standards
 
 ### Java
 
-- Source/target compatibility: Java 11
+- Source/target compatibility: Java 21 (Nix dev shell provides JDK 21)
 - Follow standard Java naming conventions (camelCase for methods/variables, PascalCase for classes)
 - Use descriptive names — avoid abbreviations unless widely understood (e.g., `api`, `url`, `id`)
 
@@ -217,12 +231,14 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/):
 **Examples:**
 
 ```
-feat(tools): add file search tool with regex support
-fix(chat): resolve message ordering issue on session restore
-chore: remove junk comments across Java source files
-docs: update CONTRIBUTING.md with coding standards
-test(agent): add integration tests for tool approval flow
+feat(tools): add file search tool with regex support (#195)
+fix(chat): resolve message ordering issue on session restore (#198)
+chore: remove junk comments across Java source files (#190)
+docs: update CONTRIBUTING.md with coding standards (#192)
+test(agent): add integration tests for tool approval flow (#193)
 ```
+
+The `(#NNN)` suffix carries the PR number; merges from GitHub's squash flow keep it in the history.
 
 ## Pull Request Process
 
@@ -239,7 +255,7 @@ test(agent): add integration tests for tool approval flow
 3. **Run tests locally** before pushing:
 
    ```bash
-   ./gradlew testDebugUnitTes
+   ./gradlew testDebugUnitTest
    ./gradlew lintDebug
    ```
 
@@ -252,7 +268,7 @@ test(agent): add integration tests for tool approval flow
    gh pr create --title "feat(scope): description" --body "Description of changes"
    ```
 
-6. **Wait for CI** — all checks must pass (unit tests, lint, emulator tests across API 34/35/36).
+6. **Wait for CI** — all checks must pass (unit tests, lint, emulator tests across API 35/36 × 6 shards).
 
 7. **Address review feedback** if requested.
 
@@ -294,11 +310,13 @@ To add a new skill:
 
 Existing built-in skills for reference:
 - `skill_creator` — Creates new skills
-- `web_search` — Web search capabilities
+- `web_search` — Web search via SearXNG
+- `web_fetch` — Fetch pages as Markdown (distro Python helper included)
 - `code_analysis` — Code analysis and feedback
 - `data_processing` — Data processing tasks
 - `task_automation` — Task automation workflows
-- `document_editor` — Document editing
+- `document_editor` — Document editing (via distro Python in the shell backend)
+- `presentation_editor` — Presentation editing
 - `automation_manager` — Automation management
 
 ## Additional Resources
@@ -306,6 +324,7 @@ Existing built-in skills for reference:
 - [CLAUDE.md](CLAUDE.md) — Detailed architecture and development notes for AI coding agents
 - [README.md](README.md) — Project overview and installation
 - [docs/](docs/) — User and reference documentation
+- [docs/features/workflows.md](docs/features/workflows.md) — Multi-agent workflows
+- [docs/features/memory.md](docs/features/memory.md) — Lessons and self-improvement
 - [Nix Flakes Documentation](https://nixos.org/manual/nix/stable/command-line/nix-flakes.html)
-- [Chaquopy Documentation](https://chaquopy.com/docs/)
 - [Android Gradle Plugin](https://developer.android.com/studio/build/gradle)
