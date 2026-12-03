@@ -14,9 +14,9 @@ PRoot; LGPL-3.0 for libtalloc; BSD-3-Clause for libandroid-shmem).
 
 | File (per architecture) | Package | Version | License |
 |---|---|---|---|
-| `libproot.so` | proot | 5.1.107.102 | GPL-2.0-or-later |
-| `libproot-loader.so` | proot | 5.1.107.102 | GPL-2.0-or-later |
-| `libproot-loader32.so` | proot | 5.1.107.102 | GPL-2.0-or-later |
+| `libproot.so` | proot | 5.1.107.104 | GPL-2.0-or-later |
+| `libproot-loader.so` | proot | 5.1.107.104 | GPL-2.0-or-later |
+| `libproot-loader32.so` | proot | 5.1.107.104 | GPL-2.0-or-later |
 | `libtalloc.so` | libtalloc | 2.5.0 | LGPL-3.0 |
 | `libandroid-shmem.so` | libandroid-shmem | 0.7 | BSD-3-Clause |
 
@@ -54,8 +54,8 @@ The exact archive and its SHA-256 are pinned in `scripts/fetch-proot-binaries.py
 
 | Package | Version | Architecture | Archive | SHA-256 |
 |---|---|---|---|---|
-| proot | 5.1.107.102 | aarch64 | `pool/main/p/proot/proot_5.1.107.102_aarch64.deb` | `10a394b585c2fc2b2c8502544f4e5f1be581dc8bfff79e8ba62f16207423e030` |
-| proot | 5.1.107.102 | x86_64 | `pool/main/p/proot/proot_5.1.107.102_x86_64.deb` | `2497064226c15971be8131c7facead94a06c225347796326a383c832dca57758` |
+| proot | 5.1.107.104 | aarch64 | `pool/main/p/proot/proot_5.1.107.104_aarch64.deb` | `deecd14c8f2e05f2235d9edddc211ba288033091e10dbc06c0619a5af6f064db` |
+| proot | 5.1.107.104 | x86_64 | `pool/main/p/proot/proot_5.1.107.104_x86_64.deb` | `4d921259207f8eb12e454771de21591427233a8a06cdd1352a33673d658d0eef` |
 | libtalloc | 2.5.0 | aarch64 | `pool/main/libt/libtalloc/libtalloc_2.5.0_aarch64.deb` | `556591f43bb773ad8777e1a29522640866a55f95dab71914418b94a8c58ad5a7` |
 | libtalloc | 2.5.0 | x86_64 | `pool/main/libt/libtalloc/libtalloc_2.5.0_x86_64.deb` | `b8c6d95f20075dc1f9ec6573575b2444e8d526e48e0d8d6d5cf4e071e6e06530` |
 | libandroid-shmem | 0.7 | aarch64 | `pool/main/liba/libandroid-shmem/libandroid-shmem_0.7_aarch64.deb` | `0da3a24d558b93c92bcf8d611e0826a99ff96e396b148e6cdf33b47c47c57ff6` |
@@ -72,7 +72,7 @@ these components, including the modification described above (a one-line
 `DT_NEEDED` string rewrite, see `scripts/fetch-proot-binaries.py`). Obtain it
 from:
 
-- proot 5.1.107.102: <https://gitlab.com/Thijs/proot> (mirrored at
+- proot 5.1.107.104: <https://gitlab.com/Thijs/proot> (mirrored at
   <https://github.com/termux/proot>)
 - libtalloc 2.5.0: <https://download.samba.org/pub/talloc/talloc-2.5.0.tar.gz>
 - libandroid-shmem 0.7: <https://github.com/termux/libandroid-shmem>
