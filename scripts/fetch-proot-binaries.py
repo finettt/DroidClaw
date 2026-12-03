@@ -16,6 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_ROOT = ROOT / "app" / "src" / "main" / "jniLibs"
 CACHE_ROOT = ROOT / "build" / "proot-binaries" / "debs"
 STAMP_PATH = OUTPUT_ROOT / ".proot-runtime.json"
+# Vendored copies under vendor/proot/ take precedence so builds never depend on
+# Termux pool retention; the mirrors remain as a fallback for libtalloc and
+# libandroid-shmem (and for re-fetching a deleted vendor file).
+VENDOR_ROOT = ROOT / "vendor" / "proot"
 BASE_URLS = (
     "https://packages.termux.dev/apt/termux-main",
     "https://grimler.se/termux/termux-main",
@@ -40,39 +44,39 @@ class Pin:
 
 PINS = (
     Pin(
-        "proot", "5.1.107.102", "aarch64",
-        "pool/main/p/proot/proot_5.1.107.102_aarch64.deb",
-        "10a394b585c2fc2b2c8502544f4e5f1be581dc8bfff79e8ba62f16207423e030",
+        "proot", "5.1.107.104", "aarch64",
+        "pool/main/p/proot/proot_5.1.107.104_aarch64.deb",
+        "deecd14c8f2e05f2235d9edddc211ba288033091e10dbc06c0619a5af6f064db",
         TERMUX_PREFIX + "/bin/proot", "libproot.so",
     ),
     Pin(
-        "proot", "5.1.107.102", "x86_64",
-        "pool/main/p/proot/proot_5.1.107.102_x86_64.deb",
-        "2497064226c15971be8131c7facead94a06c225347796326a383c832dca57758",
+        "proot", "5.1.107.104", "x86_64",
+        "pool/main/p/proot/proot_5.1.107.104_x86_64.deb",
+        "4d921259207f8eb12e454771de21591427233a8a06cdd1352a33673d658d0eef",
         TERMUX_PREFIX + "/bin/proot", "libproot.so",
     ),
     Pin(
-        "proot", "5.1.107.102", "aarch64",
-        "pool/main/p/proot/proot_5.1.107.102_aarch64.deb",
-        "10a394b585c2fc2b2c8502544f4e5f1be581dc8bfff79e8ba62f16207423e030",
+        "proot", "5.1.107.104", "aarch64",
+        "pool/main/p/proot/proot_5.1.107.104_aarch64.deb",
+        "deecd14c8f2e05f2235d9edddc211ba288033091e10dbc06c0619a5af6f064db",
         TERMUX_PREFIX + "/libexec/proot/loader", "libproot-loader.so",
     ),
     Pin(
-        "proot", "5.1.107.102", "x86_64",
-        "pool/main/p/proot/proot_5.1.107.102_x86_64.deb",
-        "2497064226c15971be8131c7facead94a06c225347796326a383c832dca57758",
+        "proot", "5.1.107.104", "x86_64",
+        "pool/main/p/proot/proot_5.1.107.104_x86_64.deb",
+        "4d921259207f8eb12e454771de21591427233a8a06cdd1352a33673d658d0eef",
         TERMUX_PREFIX + "/libexec/proot/loader", "libproot-loader.so",
     ),
     Pin(
-        "proot", "5.1.107.102", "aarch64",
-        "pool/main/p/proot/proot_5.1.107.102_aarch64.deb",
-        "10a394b585c2fc2b2c8502544f4e5f1be581dc8bfff79e8ba62f16207423e030",
+        "proot", "5.1.107.104", "aarch64",
+        "pool/main/p/proot/proot_5.1.107.104_aarch64.deb",
+        "deecd14c8f2e05f2235d9edddc211ba288033091e10dbc06c0619a5af6f064db",
         TERMUX_PREFIX + "/libexec/proot/loader32", "libproot-loader32.so",
     ),
     Pin(
-        "proot", "5.1.107.102", "x86_64",
-        "pool/main/p/proot/proot_5.1.107.102_x86_64.deb",
-        "2497064226c15971be8131c7facead94a06c225347796326a383c832dca57758",
+        "proot", "5.1.107.104", "x86_64",
+        "pool/main/p/proot/proot_5.1.107.104_x86_64.deb",
+        "4d921259207f8eb12e454771de21591427233a8a06cdd1352a33673d658d0eef",
         TERMUX_PREFIX + "/libexec/proot/loader32", "libproot-loader32.so",
     ),
     Pin(
@@ -146,7 +150,25 @@ def outputs_are_current():
     return True
 
 
+def load_vendored(pin):
+    path = VENDOR_ROOT / Path(pin.archive).name
+    if not path.exists():
+        return None
+    data = path.read_bytes()
+    actual = sha256(data)
+    if actual != pin.sha256:
+        raise FetchError(
+            "SHA256 mismatch for vendored {}: expected {}, got {}".format(
+                path, pin.sha256, actual))
+    print("Using vendored copy: {}".format(path))
+    return data
+
+
 def download(pin):
+    vendored = load_vendored(pin)
+    if vendored is not None:
+        return vendored
+
     CACHE_ROOT.mkdir(parents=True, exist_ok=True)
     cached = CACHE_ROOT / Path(pin.archive).name
     if cached.exists():

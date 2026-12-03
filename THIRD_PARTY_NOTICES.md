@@ -99,7 +99,7 @@ Other transitive dependencies:
 
 | Binary | Version | License |
 |---|---|---|
-| PRoot runtime (`libproot.so`, `libproot-loader.so`, `libproot-loader32.so`) | 5.1.107.102 | GPL-2.0-or-later — see [THIRD_PARTY_PROOT.md](THIRD_PARTY_PROOT.md) |
+| PRoot runtime (`libproot.so`, `libproot-loader.so`, `libproot-loader32.so`) | 5.1.107.104 | GPL-2.0-or-later — see [THIRD_PARTY_PROOT.md](THIRD_PARTY_PROOT.md) |
 | libtalloc (`libtalloc.so`) | 2.5.0 | LGPL-3.0 — see [THIRD_PARTY_PROOT.md](THIRD_PARTY_PROOT.md) |
 | libandroid-shmem (`libandroid-shmem.so`) | 0.7 | BSD-3-Clause — see [THIRD_PARTY_PROOT.md](THIRD_PARTY_PROOT.md) |
 
