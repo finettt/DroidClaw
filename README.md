@@ -22,6 +22,12 @@ DroidClaw is designed to be more than just an assistant; it is designed to be a 
 
 You can connect any provider/model to the app. It supports both the OpenAI and Anthropic APIs, so you can easily start working with your favorite model. We support: OpenAI, Anthropic, OpenRouter, Moonshot, Fireworks, Llama.cpp, vLLM, **and much more!**
 
+# News
+
+- **On-device Linux is now fully offline-capable.** The PRoot runtime (5.1.107.104, aarch64 and x86_64) is vendored in the repo under `vendor/proot/` and SHA-256 verified at build time. Builds no longer depend on Termux mirror retention — every fresh clone just works. See `THIRD_PARTY_PROOT.md` and the fetch script for details.
+- **Real Ubuntu, no root, no huge downloads.** DroidClaw installs a pinned Ubuntu 24.04.5 base image on your device and runs `execute_shell` inside it through PRoot. You get `apt` and `pip` right on the phone, with a configurable disk limit. See [Linux distro bootstrap](docs/features/distro.md).
+- **Much smaller APK.** The embedded Chaquopy Python runtime is gone — Python now ships with the Linux distro image instead. The whole Linux-stack series shrank the APK by ~40 MiB (debug −39.6 MiB, release −40.2 MiB), with a single `execute_shell` tool replacing the old embedded `execute_python`.
+
 # Story
 
 It all starts with an idea. For me, that idea came from wanting to make money. A friend and I wanted to create an all-in-one service with LLMs and image generation models. The biggest advantage of our product was its low price and *file operations*—the agent could create basic text files for you. It could have been a real breakthrough in the agent era. But, due to certain circumstances, the project was closed. About 4 months later, OpenClaw was released. DroidClaw doesn't claim to be an OpenClaw competitor; it is just an educational project.
