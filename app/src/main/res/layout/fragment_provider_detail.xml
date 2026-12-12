@@ -36,6 +36,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             android:hint="@string/provider_base_url"
+            app:helperText="@string/provider_base_url_helper"
             app:boxBackgroundMode="outline"
             app:errorEnabled="true">
 

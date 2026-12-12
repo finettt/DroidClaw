@@ -183,6 +183,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:hint="@string/provider_base_url"
+                app:helperText="@string/provider_base_url_helper"
                 app:errorEnabled="true">
 
                 <com.google.android.material.textfield.TextInputEditText
