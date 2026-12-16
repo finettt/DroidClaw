@@ -52,6 +52,13 @@ public class LlmApiService {
     /** API type constant for Anthropic Messages API. Matches the value stored by ProviderDetailFragment. */
     public static final String API_ANTHROPIC = "anthropic";
 
+    /**
+     * API type constant for the OpenAI Responses API. The Base URL must be the full
+     * Responses endpoint (e.g. {@code https://api.openai.com/v1/responses}); nothing
+     * is appended to it.
+     */
+    public static final String API_OPENAI_RESPONSES = "openai-responses";
+
     private final OkHttpClient client;
     private final Gson gson;
     private final SettingsManager settingsManager;
@@ -250,6 +257,10 @@ public class LlmApiService {
             jsonBody = gson.toJson(buildAnthropicRequestBody(conversationHistory, tools, identityMessages,
                     resolveEffort(scope), globalReasoningEnabled()));
             requestBuilder = buildAnthropicRequestBuilder(jsonBody);
+        } else if (API_OPENAI_RESPONSES.equals(apiType)) {
+            jsonBody = gson.toJson(buildOpenAiResponsesRequestBody(conversationHistory, tools, identityMessages,
+                    resolveEffort(scope), globalReasoningEnabled()));
+            requestBuilder = buildOpenAiRequestBuilder(jsonBody);
         } else {
             jsonBody = gson.toJson(buildOpenAiRequestBody(conversationHistory, tools, identityMessages,
                     resolveEffort(scope), globalReasoningEnabled()));
@@ -281,6 +292,8 @@ public class LlmApiService {
                     String assistantMessage;
                     if (API_ANTHROPIC.equals(apiType)) {
                         assistantMessage = parseAnthropicResponseText(responseBody);
+                    } else if (API_OPENAI_RESPONSES.equals(apiType)) {
+                        assistantMessage = parseOpenAiResponsesResponseText(responseBody);
                     } else {
                         assistantMessage = parseOpenAiResponseText(responseBody);
                     }
@@ -330,6 +343,10 @@ public class LlmApiService {
             jsonBody = gson.toJson(buildAnthropicRequestBody(conversationHistory, tools, identityMessages,
                     resolveEffort(scope), globalReasoningEnabled()));
             requestBuilder = buildAnthropicRequestBuilder(jsonBody);
+        } else if (API_OPENAI_RESPONSES.equals(apiType)) {
+            jsonBody = gson.toJson(buildOpenAiResponsesRequestBody(conversationHistory, tools, identityMessages,
+                    resolveEffort(scope), globalReasoningEnabled()));
+            requestBuilder = buildOpenAiRequestBuilder(jsonBody);
         } else {
             jsonBody = gson.toJson(buildOpenAiRequestBody(conversationHistory, tools, identityMessages,
                     resolveEffort(scope), globalReasoningEnabled()));
@@ -365,6 +382,8 @@ public class LlmApiService {
                     LlmResponse llmResponse;
                     if (API_ANTHROPIC.equals(apiType)) {
                         llmResponse = parseAnthropicResponseWithTools(responseBody);
+                    } else if (API_OPENAI_RESPONSES.equals(apiType)) {
+                        llmResponse = parseOpenAiResponsesResponseWithTools(responseBody);
                     } else {
                         llmResponse = parseOpenAiResponseWithTools(responseBody);
                     }
@@ -416,6 +435,10 @@ public class LlmApiService {
             jsonBody = gson.toJson(buildAnthropicRequestBody(conversationHistory, tools, identityMessages, model,
                     resolveEffort(scope)));
             requestBuilder = buildRequestBuilderForProvider(jsonBody, provider, apiType);
+        } else if (API_OPENAI_RESPONSES.equals(apiType)) {
+            jsonBody = gson.toJson(buildOpenAiResponsesRequestBody(conversationHistory, tools, identityMessages,
+                    model, resolveEffort(scope)));
+            requestBuilder = buildRequestBuilderForProvider(jsonBody, provider, apiType);
         } else {
             jsonBody = gson.toJson(buildOpenAiRequestBody(conversationHistory, tools, identityMessages, model,
                     resolveEffort(scope)));
@@ -450,6 +473,8 @@ public class LlmApiService {
                     LlmResponse llmResponse;
                     if (API_ANTHROPIC.equals(apiType)) {
                         llmResponse = parseAnthropicResponseWithTools(responseBody);
+                    } else if (API_OPENAI_RESPONSES.equals(apiType)) {
+                        llmResponse = parseOpenAiResponsesResponseWithTools(responseBody);
                     } else {
                         llmResponse = parseOpenAiResponseWithTools(responseBody);
                     }
@@ -499,6 +524,12 @@ public class LlmApiService {
             jsonBody = gson.toJson(buildAnthropicRequestBody(conversationHistory, tools, augmentedIdentity, model,
                     resolveEffort(scope)));
             requestBuilder = buildRequestBuilderForProvider(jsonBody, provider, apiType);
+        } else if (API_OPENAI_RESPONSES.equals(apiType)) {
+            JsonObject body = buildOpenAiResponsesRequestBody(conversationHistory, tools, identityMessages, model,
+                    resolveEffort(scope));
+            addResponsesStructuredFormat(body, responseSchema);
+            jsonBody = gson.toJson(body);
+            requestBuilder = buildRequestBuilderForProvider(jsonBody, provider, apiType);
         } else {
             JsonObject body = buildOpenAiRequestBody(conversationHistory, tools, identityMessages, model,
                 resolveEffort(scope));
@@ -539,6 +570,8 @@ public class LlmApiService {
                         LlmResponse llmResp = parseAnthropicResponseWithTools(responseBody);
                         structuredResponse = new StructuredResponse(
                                 llmResp.getContent(), null, llmResp.getToolCalls(), llmResp.getUsage());
+                    } else if (API_OPENAI_RESPONSES.equals(apiType)) {
+                        structuredResponse = parseOpenAiResponsesStructuredResponse(responseBody);
                     } else {
                         structuredResponse = parseOpenAiStructuredResponse(responseBody);
                     }
@@ -679,6 +712,12 @@ public class LlmApiService {
             jsonBody = gson.toJson(buildAnthropicRequestBody(conversationHistory, tools, augmentedIdentity,
                     resolveEffort(scope), globalReasoningEnabled()));
             requestBuilder = buildAnthropicRequestBuilder(jsonBody);
+        } else if (API_OPENAI_RESPONSES.equals(apiType)) {
+            JsonObject body = buildOpenAiResponsesRequestBody(conversationHistory, tools, identityMessages,
+                    resolveEffort(scope), globalReasoningEnabled());
+            addResponsesStructuredFormat(body, responseSchema);
+            jsonBody = gson.toJson(body);
+            requestBuilder = buildOpenAiRequestBuilder(jsonBody);
         } else {
             JsonObject body = buildOpenAiRequestBodyWithStructuredOutput(
                     conversationHistory, tools, identityMessages, responseSchema,
@@ -716,6 +755,8 @@ public class LlmApiService {
                         LlmResponse llmResp = parseAnthropicResponseWithTools(responseBody);
                         structuredResponse = new StructuredResponse(
                                 llmResp.getContent(), null, llmResp.getToolCalls(), llmResp.getUsage());
+                    } else if (API_OPENAI_RESPONSES.equals(apiType)) {
+                        structuredResponse = parseOpenAiResponsesStructuredResponse(responseBody);
                     } else {
                         structuredResponse = parseOpenAiStructuredResponse(responseBody);
                     }
@@ -777,6 +818,12 @@ public class LlmApiService {
             body.addProperty("stream", true);
             jsonBody = gson.toJson(body);
             requestBuilder = buildAnthropicRequestBuilder(jsonBody);
+        } else if (API_OPENAI_RESPONSES.equals(apiType)) {
+            JsonObject body = buildOpenAiResponsesRequestBody(conversationHistory, tools, identityMessages,
+                    resolveEffort(scope), globalReasoningEnabled());
+            body.addProperty("stream", true);
+            jsonBody = gson.toJson(body);
+            requestBuilder = buildOpenAiRequestBuilder(jsonBody);
         } else {
             JsonObject body = buildOpenAiRequestBody(conversationHistory, tools, identityMessages,
                     resolveEffort(scope), globalReasoningEnabled());
@@ -997,6 +1044,146 @@ public class LlmApiService {
 
         requestBody.add("response_format", responseFormat);
         return requestBody;
+    }
+
+    // ==================== OpenAI Responses API ====================
+
+    /**
+     * Build the JSON request body for the OpenAI Responses API.
+     *
+     * <p>Key differences from Chat Completions:
+     * <ul>
+     *   <li>System/identity content goes in the top-level {@code instructions} field</li>
+     *   <li>Conversation becomes an {@code input} item list: message items for user and
+     *       assistant text, {@code function_call} items for tool calls, and
+     *       {@code function_call_output} items for tool results</li>
+     *   <li>Tools are flat objects ({@code name}/{@code parameters}) instead of a
+     *       nested {@code function} object</li>
+     *   <li>{@code max_output_tokens} replaces {@code max_tokens}</li>
+     * </ul>
+     * </p>
+     */
+    private JsonObject buildOpenAiResponsesRequestBody(List<ChatMessage> conversationHistory,
+                                                       JsonArray tools,
+                                                       List<ChatMessage> identityMessages,
+                                                       Effort effort,
+                                                       boolean reasoning) {
+        JsonObject requestBody = new JsonObject();
+        requestBody.addProperty("model", settingsManager.getModelName());
+        requestBody.addProperty("max_output_tokens", settingsManager.getMaxTokens());
+        requestBody.addProperty("temperature", 0.7f);
+
+        StringBuilder instructions = new StringBuilder();
+        if (identityMessages != null) {
+            for (ChatMessage msg : identityMessages) {
+                if (msg.getType() == ChatMessage.TYPE_SYSTEM && msg.getContent() != null) {
+                    if (instructions.length() > 0) instructions.append("\n\n");
+                    instructions.append(msg.getContent());
+                }
+            }
+        }
+        if (instructions.length() > 0) {
+            requestBody.addProperty("instructions", instructions.toString());
+        }
+
+        JsonArray input = new JsonArray();
+        for (ChatMessage chatMessage : conversationHistory) {
+            for (JsonElement item : chatMessage.toResponsesApiItems()) {
+                input.add(item);
+            }
+            if (chatMessage.getType() == ChatMessage.TYPE_USER) {
+                JsonObject timeItem = new JsonObject();
+                timeItem.addProperty("role", "system");
+                timeItem.addProperty("content", formatCurrentTime());
+                input.add(timeItem);
+            }
+        }
+        requestBody.add("input", input);
+
+        if (tools != null && tools.size() > 0) {
+            JsonArray responsesTools = convertToolsToResponsesFormat(tools);
+            if (responsesTools.size() > 0) {
+                requestBody.add("tools", responsesTools);
+                requestBody.addProperty("tool_choice", "auto");
+            }
+        }
+
+        if (effort != null && reasoning) {
+            JsonObject reasoningObj = new JsonObject();
+            reasoningObj.addProperty("effort", effort.wire());
+            requestBody.add("reasoning", reasoningObj);
+        }
+
+        return requestBody;
+    }
+
+    private JsonObject buildOpenAiResponsesRequestBody(List<ChatMessage> conversationHistory,
+                                                       JsonArray tools,
+                                                       List<ChatMessage> identityMessages,
+                                                       io.finett.droidclaw.model.Model model,
+                                                       Effort effort) {
+        JsonObject body = buildOpenAiResponsesRequestBody(conversationHistory, tools, identityMessages,
+                effort, model.isReasoning());
+        body.addProperty("model", model.getId());
+        if (model.getMaxTokens() > 0) {
+            body.addProperty("max_output_tokens", model.getMaxTokens());
+        }
+        return body;
+    }
+
+    /**
+     * Add Structured Outputs via the Responses API {@code text.format} field
+     * (the counterpart of Chat Completions' {@code response_format}).
+     */
+    private JsonObject addResponsesStructuredFormat(JsonObject requestBody, JsonObject responseSchema) {
+        JsonObject format = new JsonObject();
+        format.addProperty("type", "json_schema");
+        format.addProperty("name", "response");
+        format.add("schema", responseSchema);
+        format.addProperty("strict", true);
+
+        JsonObject text = new JsonObject();
+        text.add("format", format);
+        requestBody.add("text", text);
+        return requestBody;
+    }
+
+    /**
+     * Convert OpenAI Chat Completions tool definitions to the flat Responses API form.
+     *
+     * <p>Completions: {@code {type:"function", function:{name, description, parameters, strict}}}</p>
+     * <p>Responses: {@code {type:"function", name, description, parameters, strict}}</p>
+     */
+    private JsonArray convertToolsToResponsesFormat(JsonArray openAiTools) {
+        JsonArray responsesTools = new JsonArray();
+        for (JsonElement toolEl : openAiTools) {
+            try {
+                JsonObject openAiTool = toolEl.getAsJsonObject();
+                if (!openAiTool.has("function")) continue;
+                JsonObject function = openAiTool.getAsJsonObject("function");
+
+                JsonObject tool = new JsonObject();
+                tool.addProperty("type", "function");
+                tool.addProperty("name", function.get("name").getAsString());
+                if (function.has("description")) {
+                    tool.addProperty("description", function.get("description").getAsString());
+                }
+                if (function.has("parameters")) {
+                    tool.add("parameters", function.get("parameters"));
+                } else {
+                    JsonObject emptySchema = new JsonObject();
+                    emptySchema.addProperty("type", "object");
+                    tool.add("parameters", emptySchema);
+                }
+                if (function.has("strict")) {
+                    tool.addProperty("strict", function.get("strict").getAsBoolean());
+                }
+                responsesTools.add(tool);
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to convert tool to Responses format", e);
+            }
+        }
+        return responsesTools;
     }
 
     /**
@@ -1311,6 +1498,113 @@ public class LlmApiService {
         int totalTokens = usageObj.has("total_tokens") ? usageObj.get("total_tokens").getAsInt()
                 : promptTokens + completionTokens;
         return new TokenUsage(totalTokens, promptTokens, completionTokens);
+    }
+
+    // ==================== OpenAI Responses API parsing ====================
+
+    /** Collect the text of all {@code message} output items (text-only send path). */
+    private String parseOpenAiResponsesResponseText(String responseBody) {
+        JsonObject jsonResponse = gson.fromJson(responseBody, JsonObject.class);
+        String text = extractResponsesOutputText(jsonResponse);
+        return text != null ? text : "No response received";
+    }
+
+    private LlmResponse parseOpenAiResponsesResponseWithTools(String responseBody) {
+        JsonObject jsonResponse = gson.fromJson(responseBody, JsonObject.class);
+
+        if (jsonResponse.has("error") && jsonResponse.get("error").isJsonObject()) {
+            JsonObject err = jsonResponse.getAsJsonObject("error");
+            String msg = err.has("message") ? err.get("message").getAsString() : responseBody;
+            return new LlmResponse("Responses API error: " + msg, null, null);
+        }
+
+        String text = extractResponsesOutputText(jsonResponse);
+        List<ToolCall> toolCalls = parseResponsesFunctionCalls(jsonResponse);
+        TokenUsage usage = parseResponsesUsage(jsonResponse);
+
+        String content = text != null ? text : null;
+        if (content == null && toolCalls.isEmpty()) {
+            String status = jsonResponse.has("status") ? jsonResponse.get("status").getAsString() : "";
+            content = "failed".equals(status)
+                    ? "Responses API returned no output (status: failed)"
+                    : "No response received";
+        }
+
+        return new LlmResponse(content, toolCalls.isEmpty() ? null : toolCalls, usage);
+    }
+
+    private StructuredResponse parseOpenAiResponsesStructuredResponse(String responseBody) {
+        // The Responses API has no refusal field; wrap the shared parse like the
+        // Anthropic structured path does.
+        LlmResponse llmResp = parseOpenAiResponsesResponseWithTools(responseBody);
+        return new StructuredResponse(llmResp.getContent(), null, llmResp.getToolCalls(), llmResp.getUsage());
+    }
+
+    /** Concatenated text of all {@code output_text} parts of {@code message} items, or null. */
+    private String extractResponsesOutputText(JsonObject jsonResponse) {
+        JsonArray output = jsonResponse.has("output") && jsonResponse.get("output").isJsonArray()
+                ? jsonResponse.getAsJsonArray("output") : null;
+        if (output == null) return null;
+
+        StringBuilder sb = new StringBuilder();
+        for (JsonElement itemEl : output) {
+            try {
+                JsonObject item = itemEl.getAsJsonObject();
+                if (!"message".equals(item.has("type") ? item.get("type").getAsString() : "")) continue;
+                if (!item.has("content") || !item.get("content").isJsonArray()) continue;
+                for (JsonElement partEl : item.getAsJsonArray("content")) {
+                    JsonObject part = partEl.getAsJsonObject();
+                    String partType = part.has("type") ? part.get("type").getAsString() : "";
+                    if ("output_text".equals(partType) && part.has("text")) {
+                        sb.append(part.get("text").getAsString());
+                    }
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to parse Responses output item", e);
+            }
+        }
+        return sb.length() > 0 ? sb.toString() : null;
+    }
+
+    /** {@code function_call} output items mapped to {@link ToolCall} (arguments arrive as a JSON string). */
+    private List<ToolCall> parseResponsesFunctionCalls(JsonObject jsonResponse) {
+        List<ToolCall> toolCalls = new ArrayList<>();
+        JsonArray output = jsonResponse.has("output") && jsonResponse.get("output").isJsonArray()
+                ? jsonResponse.getAsJsonArray("output") : null;
+        if (output == null) return toolCalls;
+
+        for (JsonElement itemEl : output) {
+            try {
+                JsonObject item = itemEl.getAsJsonObject();
+                if (!"function_call".equals(item.has("type") ? item.get("type").getAsString() : "")) continue;
+                String callId = item.has("call_id") ? item.get("call_id").getAsString() : "";
+                String name = item.has("name") ? item.get("name").getAsString() : "";
+                String argsStr = item.has("arguments") && !item.get("arguments").isJsonNull()
+                        ? item.get("arguments").getAsString() : "";
+                JsonObject arguments = new JsonObject();
+                if (!argsStr.trim().isEmpty()) {
+                    try {
+                        arguments = gson.fromJson(argsStr, JsonObject.class);
+                    } catch (Exception e) {
+                        Log.w(TAG, "Responses function_call arguments were not valid JSON", e);
+                    }
+                }
+                toolCalls.add(new ToolCall(callId, name, arguments));
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to parse Responses function_call item", e);
+            }
+        }
+        return toolCalls;
+    }
+
+    private TokenUsage parseResponsesUsage(JsonObject jsonResponse) {
+        if (!jsonResponse.has("usage") || !jsonResponse.get("usage").isJsonObject()) return null;
+        JsonObject usageObj = jsonResponse.getAsJsonObject("usage");
+        int inputTokens = usageObj.has("input_tokens") ? usageObj.get("input_tokens").getAsInt() : 0;
+        int outputTokens = usageObj.has("output_tokens") ? usageObj.get("output_tokens").getAsInt() : 0;
+        int totalTokens = usageObj.has("total_tokens") ? usageObj.get("total_tokens").getAsInt()
+                : inputTokens + outputTokens;
+        return new TokenUsage(totalTokens, inputTokens, outputTokens);
     }
 
     private String parseAnthropicResponseText(String responseBody) {

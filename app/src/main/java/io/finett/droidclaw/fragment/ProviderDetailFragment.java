@@ -131,8 +131,7 @@ public class ProviderDetailFragment extends Fragment {
         String[] apiTypes = {
                 getString(R.string.api_type_openai_completions),
                 getString(R.string.api_type_openai_responses),
-                getString(R.string.api_type_anthropic),
-                getString(R.string.api_type_google)
+                getString(R.string.api_type_anthropic)
         };
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
                 requireContext(),
@@ -294,8 +293,6 @@ public class ProviderDetailFragment extends Fragment {
                 return getString(R.string.api_type_openai_responses);
             case "anthropic":
                 return getString(R.string.api_type_anthropic);
-            case "google":
-                return getString(R.string.api_type_google);
             default:
                 return getString(R.string.api_type_openai_completions);
         }
@@ -308,8 +305,6 @@ public class ProviderDetailFragment extends Fragment {
             return "openai-responses";
         } else if (displayName.equals(getString(R.string.api_type_anthropic))) {
             return "anthropic";
-        } else if (displayName.equals(getString(R.string.api_type_google))) {
-            return "google";
         }
         return "openai-completions";
     }

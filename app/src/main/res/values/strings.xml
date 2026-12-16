@@ -77,7 +77,6 @@
     <string name="api_type_openai_completions" translatable="false">OpenAI Completions</string>
     <string name="api_type_openai_responses" translatable="false">OpenAI Responses</string>
     <string name="api_type_anthropic" translatable="false">Anthropic</string>
-    <string name="api_type_google" translatable="false">Google</string>
     
     <!-- Agent settings -->
     <string name="agent_settings">Agent Settings</string>

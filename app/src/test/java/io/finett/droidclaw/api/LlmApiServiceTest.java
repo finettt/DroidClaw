@@ -651,6 +651,201 @@ public class LlmApiServiceTest {
         return buffer.readUtf8();
     }
 
+    // ==================== OpenAI Responses API (real LlmApiService builders/parsers) ====================
+
+    private JsonObject invokeResponsesBase(LlmApiService service, List<ChatMessage> messages,
+            JsonArray tools, List<ChatMessage> identity, Effort effort, boolean reasoning)
+            throws Exception {
+        Method method = LlmApiService.class.getDeclaredMethod("buildOpenAiResponsesRequestBody",
+            java.util.List.class, JsonArray.class, java.util.List.class, Effort.class, boolean.class);
+        method.setAccessible(true);
+        return (JsonObject) method.invoke(service, messages, tools, identity, effort, reasoning);
+    }
+
+    private JsonObject invokeResponsesPerModel(LlmApiService service, List<ChatMessage> messages,
+            JsonArray tools, List<ChatMessage> identity, Model model, Effort effort)
+            throws Exception {
+        Method method = LlmApiService.class.getDeclaredMethod("buildOpenAiResponsesRequestBody",
+            java.util.List.class, JsonArray.class, java.util.List.class, Model.class, Effort.class);
+        method.setAccessible(true);
+        return (JsonObject) method.invoke(service, messages, tools, identity, model, effort);
+    }
+
+    private LlmApiService.LlmResponse invokeResponsesParse(LlmApiService service, String responseBody)
+            throws Exception {
+        Method method = LlmApiService.class.getDeclaredMethod("parseOpenAiResponsesResponseWithTools",
+            String.class);
+        method.setAccessible(true);
+        return (LlmApiService.LlmResponse) method.invoke(service, responseBody);
+    }
+
+    @Test
+    public void responsesBuilder_identityGoesToInstructions() throws Exception {
+        List<ChatMessage> identity = Collections.singletonList(
+                new ChatMessage("Be concise.", ChatMessage.TYPE_SYSTEM));
+        JsonObject body = invokeResponsesBase(newService(), conversation(), null, identity, null, false);
+
+        assertEquals("Be concise.", body.get("instructions").getAsString());
+        assertFalse("No messages field in the Responses API", body.has("messages"));
+        assertEquals(4096, body.get("max_output_tokens").getAsInt());
+        assertEquals(0.7f, body.get("temperature").getAsFloat(), 0.0001f);
+    }
+
+    @Test
+    public void responsesBuilder_inputItemsForTextToolCallAndToolResult() throws Exception {
+        JsonObject args = new JsonObject();
+        args.addProperty("path", "a.txt");
+        List<ChatMessage> messages = Arrays.asList(
+                new ChatMessage("Read file", ChatMessage.TYPE_USER),
+                ChatMessage.createToolCallMessage(
+                        Collections.singletonList(new LlmApiService.ToolCall("call_1", "file_read", args))),
+                ChatMessage.createToolResultMessage("call_1", "file_read", "content here"));
+
+        JsonObject body = invokeResponsesBase(newService(), messages, null, null, null, false);
+        JsonArray input = body.getAsJsonArray("input");
+        assertEquals(4, input.size());
+
+        JsonObject userItem = input.get(0).getAsJsonObject();
+        assertEquals("user", userItem.get("role").getAsString());
+        assertEquals("Read file", userItem.get("content").getAsString());
+
+        JsonObject timeItem = input.get(1).getAsJsonObject();
+        assertEquals("system", timeItem.get("role").getAsString());
+        assertTrue(timeItem.get("content").getAsString().startsWith("Current time:"));
+
+        JsonObject fcItem = input.get(2).getAsJsonObject();
+        assertEquals("function_call", fcItem.get("type").getAsString());
+        assertEquals("call_1", fcItem.get("call_id").getAsString());
+        assertEquals("file_read", fcItem.get("name").getAsString());
+        assertEquals("a.txt", gson.fromJson(fcItem.get("arguments").getAsString(), JsonObject.class)
+                .get("path").getAsString());
+
+        JsonObject outItem = input.get(3).getAsJsonObject();
+        assertEquals("function_call_output", outItem.get("type").getAsString());
+        assertEquals("call_1", outItem.get("call_id").getAsString());
+        assertEquals("content here", outItem.get("output").getAsString());
+    }
+
+    @Test
+    public void responsesBuilder_toolsFlattened() throws Exception {
+        JsonArray tools = new JsonArray();
+        JsonObject tool = new JsonObject();
+        tool.addProperty("type", "function");
+        JsonObject function = new JsonObject();
+        function.addProperty("name", "file_read");
+        function.addProperty("description", "Read a file");
+        JsonObject params = new JsonObject();
+        params.addProperty("type", "object");
+        function.add("parameters", params);
+        function.addProperty("strict", true);
+        tool.add("function", function);
+        tools.add(tool);
+
+        JsonObject body = invokeResponsesBase(newService(), conversation(), tools, null, null, false);
+
+        JsonArray responsesTools = body.getAsJsonArray("tools");
+        assertEquals(1, responsesTools.size());
+        JsonObject flat = responsesTools.get(0).getAsJsonObject();
+        assertEquals("function", flat.get("type").getAsString());
+        assertEquals("file_read", flat.get("name").getAsString());
+        assertEquals("Read a file", flat.get("description").getAsString());
+        assertTrue(flat.has("parameters"));
+        assertTrue(flat.get("strict").getAsBoolean());
+        assertFalse("No nested function object in Responses tools", flat.has("function"));
+        assertEquals("auto", body.get("tool_choice").getAsString());
+    }
+
+    @Test
+    public void responsesBuilder_reasoningEffort() throws Exception {
+        JsonObject withEffort = invokeResponsesBase(newService(), conversation(), null, null,
+                Effort.HIGH, true);
+        assertEquals("high", withEffort.getAsJsonObject("reasoning").get("effort").getAsString());
+
+        JsonObject reasoningDisabled = invokeResponsesBase(newService(), conversation(), null, null,
+                Effort.HIGH, false);
+        assertFalse(reasoningDisabled.has("reasoning"));
+
+        JsonObject noEffort = invokeResponsesBase(newService(), conversation(), null, null, null, true);
+        assertFalse(noEffort.has("reasoning"));
+    }
+
+    @Test
+    public void responsesBuilder_perModelOverrides() throws Exception {
+        Model model = new Model();
+        model.setId("resp-model");
+        model.setReasoning(true);
+        model.setMaxTokens(1234);
+
+        JsonObject body = invokeResponsesPerModel(newService(), conversation(), null, null, model,
+                Effort.LOW);
+        assertEquals("resp-model", body.get("model").getAsString());
+        assertEquals(1234, body.get("max_output_tokens").getAsInt());
+        assertEquals("low", body.getAsJsonObject("reasoning").get("effort").getAsString());
+    }
+
+    @Test
+    public void responsesStructured_textFormatAdded() throws Exception {
+        LlmApiService service = newService();
+        JsonObject body = invokeResponsesBase(service, conversation(), null, null, null, false);
+        JsonObject schema = new JsonObject();
+        schema.addProperty("type", "object");
+
+        Method method = LlmApiService.class.getDeclaredMethod("addResponsesStructuredFormat",
+                JsonObject.class, JsonObject.class);
+        method.setAccessible(true);
+        method.invoke(service, body, schema);
+
+        JsonObject format = body.getAsJsonObject("text").getAsJsonObject("format");
+        assertEquals("json_schema", format.get("type").getAsString());
+        assertEquals("response", format.get("name").getAsString());
+        assertTrue(format.get("strict").getAsBoolean());
+        assertEquals(schema, format.get("schema"));
+    }
+
+    @Test
+    public void responsesParse_textFunctionCallAndUsage() throws Exception {
+        String responseBody = "{"
+                + "\"status\":\"completed\","
+                + "\"output\":["
+                + "  {\"type\":\"reasoning\",\"summary\":[]},"
+                + "  {\"type\":\"message\",\"role\":\"assistant\",\"content\":["
+                + "     {\"type\":\"output_text\",\"text\":\"Hel\"},"
+                + "     {\"type\":\"output_text\",\"text\":\"lo\"}]},"
+                + "  {\"type\":\"function_call\",\"call_id\":\"call_9\",\"name\":\"file_read\","
+                + "     \"arguments\":\"{\\\"path\\\":\\\"a.txt\\\"}\"}"
+                + "],"
+                + "\"usage\":{\"input_tokens\":7,\"output_tokens\":3,\"total_tokens\":10}"
+                + "}";
+
+        LlmApiService.LlmResponse response = invokeResponsesParse(newService(), responseBody);
+        assertEquals("Hello", response.getContent());
+        assertTrue(response.hasToolCalls());
+        assertEquals(1, response.getToolCalls().size());
+        assertEquals("call_9", response.getToolCalls().get(0).getId());
+        assertEquals("file_read", response.getToolCalls().get(0).getName());
+        assertEquals("a.txt", response.getToolCalls().get(0).getArguments().get("path").getAsString());
+        assertEquals(10, response.getUsage().getTotalTokens());
+        assertEquals(7, response.getUsage().getPromptTokens());
+        assertEquals(3, response.getUsage().getCompletionTokens());
+    }
+
+    @Test
+    public void responsesParse_topLevelErrorBecomesErrorContent() throws Exception {
+        LlmApiService.LlmResponse response = invokeResponsesParse(newService(),
+                "{\"error\":{\"message\":\"incorrect api key\"}}");
+        assertTrue(response.getContent().contains("incorrect api key"));
+        assertFalse(response.hasToolCalls());
+    }
+
+    @Test
+    public void responsesParse_emptyOutputNoResponseReceived() throws Exception {
+        LlmApiService.LlmResponse response = invokeResponsesParse(newService(),
+                "{\"status\":\"completed\",\"output\":[]}");
+        assertEquals("No response received", response.getContent());
+        assertFalse(response.hasToolCalls());
+        assertNull(response.getUsage());
+    }
+
     private static final class TestableLlmApiService {
         private static final okhttp3.MediaType JSON =
                 okhttp3.MediaType.get("application/json; charset=utf-8");
