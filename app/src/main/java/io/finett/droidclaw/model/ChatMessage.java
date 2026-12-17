@@ -426,6 +426,139 @@ public class ChatMessage {
         return contentArray;
     }
 
+    /**
+     * Convert this message to OpenAI Responses API input items.
+     *
+     * <p>Tool-call messages expand to one {@code function_call} item per call and tool
+     * results become {@code function_call_output} items; system and context-card
+     * messages become {@code role: "system"} message items. Messages that produce no
+     * input (e.g. an assistant message without content) yield an empty array.</p>
+     */
+    public JsonArray toResponsesApiItems() {
+        JsonArray items = new JsonArray();
+        switch (type) {
+            case TYPE_SYSTEM:
+                if (content != null) {
+                    JsonObject item = new JsonObject();
+                    item.addProperty("role", "system");
+                    item.addProperty("content", content);
+                    items.add(item);
+                }
+                break;
+
+            case TYPE_CONTEXT_CARD:
+                JsonObject contextItem = new JsonObject();
+                contextItem.addProperty("role", "system");
+                contextItem.addProperty("content", "[Task Context: " + contextType + "]\n" +
+                        (content != null ? content : ""));
+                items.add(contextItem);
+                break;
+
+            case TYPE_USER: {
+                JsonObject item = new JsonObject();
+                item.addProperty("role", "user");
+                if (hasAttachments()) {
+                    item.add("content", buildResponsesUserContentWithAttachments());
+                } else {
+                    item.addProperty("content", content != null ? content : "");
+                }
+                items.add(item);
+                break;
+            }
+
+            case TYPE_ASSISTANT:
+                if (content != null && !content.isEmpty()) {
+                    JsonObject item = new JsonObject();
+                    item.addProperty("role", "assistant");
+                    item.addProperty("content", content);
+                    items.add(item);
+                }
+                break;
+
+            case TYPE_TOOL_CALL:
+                if (toolCalls != null) {
+                    for (LlmApiService.ToolCall toolCall : toolCalls) {
+                        JsonObject item = new JsonObject();
+                        item.addProperty("type", "function_call");
+                        item.addProperty("call_id", toolCall.getId());
+                        item.addProperty("name", toolCall.getName());
+                        item.addProperty("arguments",
+                                toolCall.getArguments() != null ? toolCall.getArguments().toString() : "{}");
+                        items.add(item);
+                    }
+                }
+                break;
+
+            case TYPE_TOOL_RESULT: {
+                JsonObject item = new JsonObject();
+                item.addProperty("type", "function_call_output");
+                item.addProperty("call_id", toolCallId != null ? toolCallId : "");
+                item.addProperty("output", content != null ? content : "");
+                items.add(item);
+                break;
+            }
+
+            case TYPE_ATTACHMENT: {
+                JsonObject item = new JsonObject();
+                item.addProperty("role", "user");
+                item.addProperty("content", "File: `" + (displayName != null ? displayName : filePath) + "`\n" +
+                        "The agent mentioned or produced this file. It is available at: " +
+                        (filePath != null ? filePath : "unknown path"));
+                items.add(item);
+                break;
+            }
+
+            default:
+                break;
+        }
+        return items;
+    }
+
+    private JsonArray buildResponsesUserContentWithAttachments() {
+        JsonArray contentArray = new JsonArray();
+
+        if (content != null && !content.isEmpty()) {
+            JsonObject textPart = new JsonObject();
+            textPart.addProperty("type", "input_text");
+            textPart.addProperty("text", content);
+            contentArray.add(textPart);
+        }
+
+        for (FileAttachment attachment : attachments) {
+            if (attachment.isImage()) {
+                String base64Data = encodeFileToBase64(attachment.getAbsolutePath());
+                if (base64Data != null) {
+                    JsonObject imagePart = new JsonObject();
+                    imagePart.addProperty("type", "input_image");
+                    imagePart.addProperty("image_url",
+                            "data:" + attachment.getMimeType() + ";base64," + base64Data);
+                    contentArray.add(imagePart);
+                }
+
+                JsonObject textRef = new JsonObject();
+                textRef.addProperty("type", "input_text");
+                textRef.addProperty("text", "`" + attachment.getOriginalName() +
+                        "` file attached by user, you can find it in uploads");
+                contentArray.add(textRef);
+            } else {
+                JsonObject textPart = new JsonObject();
+                textPart.addProperty("type", "input_text");
+                textPart.addProperty("text", "`" + attachment.getOriginalName() +
+                        "` file attached by user, you can find it in uploads");
+                contentArray.add(textPart);
+            }
+        }
+
+        if (contentArray.size() == 0) {
+            JsonObject textPart = new JsonObject();
+            textPart.addProperty("type", "input_text");
+            textPart.addProperty("text", content != null ? content : "");
+            contentArray.add(textPart);
+        }
+
+        return contentArray;
+    }
+
     private JsonArray buildUserContentWithAttachments() {
         JsonArray contentArray = new JsonArray();
 

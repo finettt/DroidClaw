@@ -155,8 +155,7 @@ public class OnboardingFragment extends Fragment {
         String[] apiTypes = new String[]{
             "openai-completions",
             "openai-responses",
-            "anthropic",
-            "google"
+            "anthropic"
         };
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
