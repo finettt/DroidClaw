@@ -6,6 +6,8 @@ New here? - [First steps](user/first-steps.md)
 
 Want to setup? - [Settings](user/settings.md)
 
+How to add an LLM provider? - [Providers](user/providers.md) ([по-русски](user/providers.ru.md))
+
 Browsing agent files? - [File browser](user/file-browser.md)
 
 How to install the Linux distro? - [Linux distro installation](installation.md)

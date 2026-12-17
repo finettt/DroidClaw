@@ -9,12 +9,14 @@ DroidClaw предлагает обширные настройки, чтобы �
 ### Добавление провайдера
 1. Перейдите в **Настройки > Провайдеры**.
 2. Нажмите кнопку **+**.
-3. Выберите тип провайдера:
-    - **OpenAI**: For GPT-5.4, GPT-5.4 Mini, etc.
-    - **Anthropic**: For Claude Opus 4.7, Claude Sonnet 4.6, etc.
-    - **OpenRouter**: Access hundreds of models through a single API.
-    - **Custom (OpenAI Compatible)**: For local servers like Llama.cpp or vLLM.
-4. Введите необходимые **API Key** и **Base URL** (если требуется).
+3. Заполните поля:
+    - **Provider Name**: любая метка (например, `DeepSeek`, `My Local Server`).
+    - **Base URL**: **полный URL эндпоинта**. DroidClaw отправляет запросы по этому точному URL — ничего не добавляется автоматически. Пример: `https://api.deepseek.com/v1/chat/completions`. Типичные эндпоинты — см. [Настройка провайдеров](providers.ru.md).
+    - **API Key**: отправляется как `Authorization: Bearer <key>` (или `x-api-key` для типа API Anthropic).
+    - **API Type**: обычно **OpenAI Completions** (по умолчанию); выберите **Anthropic** для эндпоинтов Anthropic.
+4. Нажмите **Save**.
+
+Если сообщения остаются без ответа, обычно проблема в Base URL — это должен быть полный эндпоинт, а не только хост.
 
 ### Управление моделями
 Once a provider is added, you can select which specific models are available for use in the **Models** tab within that provider's configuration.

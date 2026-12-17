@@ -9,12 +9,14 @@ You can manage multiple providers to switch between different AI models.
 ### Adding a Provider
 1. Go to **Settings > Providers**.
 2. Tap the **+** button.
-3. Choose a provider type:
-    - **OpenAI**: For GPT-5.4, GPT-5.4 Mini, etc.
-    - **Anthropic**: For Claude Opus 4.7, Claude Sonnet 4.6, etc.
-    - **OpenRouter**: Access hundreds of models through a single API.
-    - **Custom (OpenAI Compatible)**: For local servers like Llama.cpp or vLLM.
-4. Enter the required **API Key** and **Base URL** (if applicable).
+3. Fill in the fields:
+    - **Provider Name**: any label (e.g. `DeepSeek`, `My Local Server`).
+    - **Base URL**: the **full endpoint URL**. DroidClaw sends requests to this exact URL — nothing is appended. Example: `https://api.deepseek.com/v1/chat/completions`. See [Configuring Providers](providers.md) for common endpoints.
+    - **API Key**: sent as `Authorization: Bearer <key>` (or `x-api-key` for the Anthropic API type).
+    - **API Type**: usually **OpenAI Completions** (the default); pick **Anthropic** for Anthropic endpoints.
+4. Tap **Save**.
+
+If messages get no response, the Base URL is the usual culprit — it must be the complete endpoint, not just the host.
 
 ### Managing Models
 Once a provider is added, you can select which specific models are available for use in the **Models** tab within that provider's configuration.

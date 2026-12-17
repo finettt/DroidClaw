@@ -51,7 +51,8 @@
     <string name="delete_provider">Delete Provider</string>
     <string name="delete_provider_confirm">Are you sure you want to delete this provider and all its models?</string>
     <string name="provider_name">Provider Name</string>
-    <string name="provider_base_url">Base URL</string>
+    <string name="provider_base_url">Base URL (full endpoint)</string>
+    <string name="provider_base_url_helper">The exact URL requests are sent to, e.g. https://api.example.com/v1/chat/completions. Nothing is appended automatically.</string>
     <string name="provider_api_type">API Type</string>
     <string name="provider_models_count">%d model(s)</string>
     <string name="no_providers">No providers configured</string>

@@ -52,7 +52,8 @@
     <string name="delete_provider">Удалить провайдера</string>
     <string name="delete_provider_confirm">Удалить этого провайдера и все его модели?</string>
     <string name="provider_name">Название провайдера</string>
-    <string name="provider_base_url">Базовый URL</string>
+    <string name="provider_base_url">Базовый URL (полный эндпоинт)</string>
+    <string name="provider_base_url_helper">Точный URL, куда отправляются запросы, например https://api.example.com/v1/chat/completions. Ничего не добавляется автоматически.</string>
     <string name="provider_api_type">Тип API</string>
     <string name="provider_models_count">Моделей: %d</string>
     <string name="no_providers">Провайдеры не настроены</string>
