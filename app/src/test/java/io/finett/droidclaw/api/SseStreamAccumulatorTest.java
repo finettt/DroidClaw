@@ -348,4 +348,130 @@ public class SseStreamAccumulatorTest {
         assertEquals("some_tool", response.getToolCalls().get(0).getName());
         assertNotNull(response.getToolCalls().get(0).getArguments());
     }
+
+    // ==================== OpenAI Responses dialect ====================
+
+    private SseStreamAccumulator responsesAccumulator(List<String> deltas) {
+        return new SseStreamAccumulator(LlmApiService.API_OPENAI_RESPONSES, deltas::add);
+    }
+
+    @Test
+    public void responses_textDeltas_accumulateAndNotify() {
+        List<String> deltas = new ArrayList<>();
+        String stream =
+                "event: response.output_text.delta\n" +
+                "data: {\"type\":\"response.output_text.delta\",\"delta\":\"Hello\",\"output_index\":1}\n" +
+                "\n" +
+                "data: {\"type\":\"response.output_text.delta\",\"delta\":\" world\",\"output_index\":1}\n" +
+                "\n" +
+                "data: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}\n" +
+                "\n";
+        feedAll(responsesAccumulator(deltas), stream);
+
+        assertEquals(List.of("Hello", " world"), deltas);
+    }
+
+    @Test
+    public void responses_functionCall_accumulatedAcrossEvents() {
+        SseStreamAccumulator acc = responsesAccumulator(new ArrayList<>());
+        feedAll(acc,
+                "data: {\"type\":\"response.output_item.added\",\"output_index\":0,"
+                        + "\"item\":{\"type\":\"function_call\",\"call_id\":\"call_1\",\"name\":\"file_read\"}}\n" +
+                "\n" +
+                "data: {\"type\":\"response.function_call_arguments.delta\",\"output_index\":0,"
+                        + "\"delta\":\"{\\\"path\\\":\\\"\"}\n" +
+                "\n" +
+                "data: {\"type\":\"response.function_call_arguments.delta\",\"output_index\":0,"
+                        + "\"delta\":\"a.txt\\\"}\"}\n" +
+                "\n");
+
+        LlmResponse response = acc.buildResponse();
+        assertTrue(response.hasToolCalls());
+        assertEquals(1, response.getToolCalls().size());
+        ToolCall tc = response.getToolCalls().get(0);
+        assertEquals("call_1", tc.getId());
+        assertEquals("file_read", tc.getName());
+        assertEquals("a.txt", tc.getArguments().get("path").getAsString());
+    }
+
+    @Test
+    public void responses_multipleFunctionCalls_orderedByOutputIndex() {
+        SseStreamAccumulator acc = responsesAccumulator(new ArrayList<>());
+        feedAll(acc,
+                "data: {\"type\":\"response.output_item.added\",\"output_index\":1,"
+                        + "\"item\":{\"type\":\"function_call\",\"call_id\":\"call_b\",\"name\":\"second\"}}\n" +
+                "\n" +
+                "data: {\"type\":\"response.output_item.added\",\"output_index\":0,"
+                        + "\"item\":{\"type\":\"function_call\",\"call_id\":\"call_a\",\"name\":\"first\"}}\n" +
+                "\n" +
+                "data: {\"type\":\"response.function_call_arguments.delta\",\"output_index\":0,"
+                        + "\"delta\":\"{}\"}\n" +
+                "\n" +
+                "data: {\"type\":\"response.function_call_arguments.delta\",\"output_index\":1,"
+                        + "\"delta\":\"{}\"}\n" +
+                "\n");
+
+        LlmResponse response = acc.buildResponse();
+        assertEquals(2, response.getToolCalls().size());
+        assertEquals("first", response.getToolCalls().get(0).getName());
+        assertEquals("second", response.getToolCalls().get(1).getName());
+    }
+
+    @Test
+    public void responses_completed_setsDoneAndUsage() {
+        SseStreamAccumulator acc = responsesAccumulator(new ArrayList<>());
+        feedAll(acc,
+                "data: {\"type\":\"response.output_text.delta\",\"delta\":\"Hi\"}\n" +
+                "\n" +
+                "data: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\","
+                        + "\"usage\":{\"input_tokens\":12,\"output_tokens\":4,\"total_tokens\":16}}}\n" +
+                "\n");
+
+        assertTrue("response.completed should set done", acc.isDone());
+        LlmResponse response = acc.buildResponse();
+        assertEquals("Hi", response.getContent());
+        assertNotNull(response.getUsage());
+        assertEquals(12, response.getUsage().getPromptTokens());
+        assertEquals(4, response.getUsage().getCompletionTokens());
+        assertEquals(16, response.getUsage().getTotalTokens());
+    }
+
+    @Test
+    public void responses_failed_reportsError() {
+        SseStreamAccumulator acc = responsesAccumulator(new ArrayList<>());
+        feedAll(acc,
+                "data: {\"type\":\"response.failed\",\"response\":{\"status\":\"failed\","
+                        + "\"error\":{\"message\":\"rate limit exceeded\"}}}\n" +
+                "\n");
+
+        assertTrue(acc.hasError());
+        assertTrue(acc.getError().contains("rate limit exceeded"));
+    }
+
+    @Test
+    public void responses_incomplete_reportsReason() {
+        SseStreamAccumulator acc = responsesAccumulator(new ArrayList<>());
+        feedAll(acc,
+                "data: {\"type\":\"response.incomplete\",\"response\":{\"status\":\"incomplete\","
+                        + "\"incomplete_details\":{\"reason\":\"max_output_tokens\"}}}\n" +
+                "\n");
+
+        assertTrue(acc.hasError());
+        assertTrue(acc.getError().contains("max_output_tokens"));
+    }
+
+    @Test
+    public void responses_emptyStream_noResponseReceived() {
+        SseStreamAccumulator acc = responsesAccumulator(new ArrayList<>());
+        feedAll(acc,
+                "data: {\"type\":\"response.created\",\"response\":{\"status\":\"in_progress\"}}\n" +
+                "\n" +
+                "data: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}\n" +
+                "\n");
+
+        LlmResponse response = acc.buildResponse();
+        assertEquals("No response received", response.getContent());
+        assertFalse(response.hasToolCalls());
+        assertNull(response.getUsage());
+    }
 }

@@ -21,7 +21,7 @@ import java.util.Map;
  * {@link #buildResponse()}. Text deltas are surfaced live through the
  * {@link Listener} so the UI can render tokens as they arrive.</p>
  *
- * <p>Supports both API dialects:
+ * <p>Supports three API dialects:
  * <ul>
  *   <li><b>OpenAI Chat Completions</b> — {@code data: {chunk}} lines with
  *       {@code choices[0].delta.content} text deltas, {@code delta.tool_calls}
@@ -31,6 +31,10 @@ import java.util.Map;
  *       {@code content_block_start}, {@code content_block_delta},
  *       {@code message_delta}, {@code error}) with {@code text_delta} and
  *       {@code input_json_delta} payloads.</li>
+ *   <li><b>OpenAI Responses</b> — typed events ({@code response.output_text.delta},
+ *       {@code response.output_item.added}, {@code response.function_call_arguments.delta},
+ *       {@code response.completed}, {@code response.failed},
+ *       {@code response.incomplete}) with deltas keyed by {@code output_index}.</li>
  * </ul>
  * </p>
  *
@@ -125,6 +129,8 @@ public class SseStreamAccumulator {
 
         if (LlmApiService.API_ANTHROPIC.equals(apiType)) {
             handleAnthropicEvent(data);
+        } else if (LlmApiService.API_OPENAI_RESPONSES.equals(apiType)) {
+            handleResponsesEvent(data);
         } else {
             handleOpenAiEvent(data);
         }
@@ -290,6 +296,125 @@ public class SseStreamAccumulator {
         } catch (Exception e) {
             Log.w(TAG, "Failed to parse Anthropic stream event: " + truncate(data), e);
         }
+    }
+
+    // ==================== OpenAI Responses dialect ====================
+
+    /**
+     * Handle one OpenAI Responses API stream event. Text arrives via
+     * {@code response.output_text.delta}; function calls are announced by
+     * {@code response.output_item.added} and their argument JSON streams in via
+     * {@code response.function_call_arguments.delta}, keyed by {@code output_index}.
+     * Usage arrives with {@code response.completed}; failed and incomplete
+     * responses are surfaced as stream errors.
+     */
+    private void handleResponsesEvent(String data) {
+        try {
+            JsonObject event = JsonParser.parseString(data).getAsJsonObject();
+            String type = event.has("type") ? event.get("type").getAsString() : "";
+
+            switch (type) {
+                case "response.output_text.delta": {
+                    if (event.has("delta") && !event.get("delta").isJsonNull()) {
+                        String text = event.get("delta").getAsString();
+                        if (!text.isEmpty()) {
+                            content.append(text);
+                            if (listener != null) listener.onTextDelta(text);
+                        }
+                    }
+                    break;
+                }
+                case "response.output_item.added": {
+                    if (!event.has("item") || !event.get("item").isJsonObject()) break;
+                    JsonObject item = event.getAsJsonObject("item");
+                    String itemType = item.has("type") ? item.get("type").getAsString() : "";
+                    if (!"function_call".equals(itemType)) break;
+                    int index = event.has("output_index") ? event.get("output_index").getAsInt()
+                            : openAiToolCalls.size();
+                    while (openAiToolCalls.size() <= index) {
+                        openAiToolCalls.add(new ToolCallAccumulator());
+                    }
+                    ToolCallAccumulator acc = openAiToolCalls.get(index);
+                    if (item.has("call_id") && !item.get("call_id").isJsonNull()) {
+                        acc.id = item.get("call_id").getAsString();
+                    }
+                    if (item.has("name") && !item.get("name").isJsonNull()) {
+                        acc.name = item.get("name").getAsString();
+                    }
+                    break;
+                }
+                case "response.function_call_arguments.delta": {
+                    ToolCallAccumulator acc = null;
+                    if (event.has("output_index")) {
+                        int index = event.get("output_index").getAsInt();
+                        if (index >= 0 && index < openAiToolCalls.size()) {
+                            acc = openAiToolCalls.get(index);
+                        }
+                    }
+                    if (acc == null && !openAiToolCalls.isEmpty()) {
+                        acc = openAiToolCalls.get(openAiToolCalls.size() - 1);
+                    }
+                    if (acc != null && event.has("delta") && !event.get("delta").isJsonNull()) {
+                        acc.arguments.append(event.get("delta").getAsString());
+                    }
+                    break;
+                }
+                case "response.completed": {
+                    if (event.has("response") && event.get("response").isJsonObject()) {
+                        parseResponsesUsage(event.getAsJsonObject("response"));
+                    }
+                    done = true;
+                    break;
+                }
+                case "response.failed": {
+                    error = "Responses API error: " + extractResponsesErrorMessage(event);
+                    break;
+                }
+                case "response.incomplete": {
+                    String reason = null;
+                    if (event.has("response") && event.get("response").isJsonObject()) {
+                        JsonObject resp = event.getAsJsonObject("response");
+                        if (resp.has("incomplete_details") && resp.get("incomplete_details").isJsonObject()) {
+                            JsonObject details = resp.getAsJsonObject("incomplete_details");
+                            if (details.has("reason")) reason = details.get("reason").getAsString();
+                        }
+                    }
+                    error = "Responses stream incomplete" + (reason != null ? ": " + reason : "");
+                    break;
+                }
+                default:
+                    // response.created, response.content_part.added,
+                    // response.output_text.done, response.function_call_arguments.done,
+                    // response.output_item.done — nothing to accumulate.
+                    break;
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to parse Responses stream event: " + truncate(data), e);
+        }
+    }
+
+    private void parseResponsesUsage(JsonObject responseObj) {
+        if (!responseObj.has("usage") || !responseObj.get("usage").isJsonObject()) return;
+        JsonObject usage = responseObj.getAsJsonObject("usage");
+        if (usage.has("input_tokens")) {
+            promptTokens = usage.get("input_tokens").getAsInt();
+            hasUsage = true;
+        }
+        if (usage.has("output_tokens")) {
+            completionTokens = usage.get("output_tokens").getAsInt();
+            hasUsage = true;
+        }
+    }
+
+    private String extractResponsesErrorMessage(JsonObject event) {
+        if (event.has("response") && event.get("response").isJsonObject()) {
+            JsonObject resp = event.getAsJsonObject("response");
+            if (resp.has("error") && resp.get("error").isJsonObject()) {
+                JsonObject err = resp.getAsJsonObject("error");
+                if (err.has("message")) return err.get("message").getAsString();
+            }
+        }
+        return "unknown stream error";
     }
 
     // ==================== Result assembly ====================
