@@ -16,9 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_ROOT = ROOT / "app" / "src" / "main" / "jniLibs"
 CACHE_ROOT = ROOT / "build" / "proot-binaries" / "debs"
 STAMP_PATH = OUTPUT_ROOT / ".proot-runtime.json"
-# Vendored copies under vendor/proot/ take precedence so builds never depend on
-# Termux pool retention; the mirrors remain as a fallback for libtalloc and
-# libandroid-shmem (and for re-fetching a deleted vendor file).
+# Vendored copies under vendor/proot/ take precedence for every pinned archive
+# so builds never depend on Termux pool retention; the mirrors are used only
+# when a vendor file is missing.
 VENDOR_ROOT = ROOT / "vendor" / "proot"
 BASE_URLS = (
     "https://packages.termux.dev/apt/termux-main",
@@ -80,15 +80,15 @@ PINS = (
         TERMUX_PREFIX + "/libexec/proot/loader32", "libproot-loader32.so",
     ),
     Pin(
-        "libtalloc", "2.5.0", "aarch64",
-        "pool/main/libt/libtalloc/libtalloc_2.5.0_aarch64.deb",
-        "556591f43bb773ad8777e1a29522640866a55f95dab71914418b94a8c58ad5a7",
+        "libtalloc", "2.6.0", "aarch64",
+        "pool/main/libt/libtalloc/libtalloc_2.6.0_aarch64.deb",
+        "9e1a28ccd53d96cf3f45ee51275f006f642cada4ee551dc38a1a96d4978d753d",
         TERMUX_PREFIX + "/lib/libtalloc.so", "libtalloc.so",
     ),
     Pin(
-        "libtalloc", "2.5.0", "x86_64",
-        "pool/main/libt/libtalloc/libtalloc_2.5.0_x86_64.deb",
-        "b8c6d95f20075dc1f9ec6573575b2444e8d526e48e0d8d6d5cf4e071e6e06530",
+        "libtalloc", "2.6.0", "x86_64",
+        "pool/main/libt/libtalloc/libtalloc_2.6.0_x86_64.deb",
+        "55769ac31bb6ff4ac4ef3df9e12d4d78a48ac788047d3b45581bdcf577c93fff",
         TERMUX_PREFIX + "/lib/libtalloc.so", "libtalloc.so",
     ),
     Pin(
