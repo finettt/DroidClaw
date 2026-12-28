@@ -47,17 +47,26 @@ DroidClaw задуман не просто как ассистент, а как 
 <tr align="center">
 <th><p align="center">Чат</p></th>
 <th><p align="center">Shell в Linux</p></th>
-<th><p align="center">Операции с файлами</p></th>
 </tr>
 <tr>
-<td align="center"><p align="center"><img src="assets/gifs/doc_2026-05-17_09-37-06.gif" width="240"></video></p></td>
-<td align="center"><p align="center"><img src="assets/gifs/doc_2026-05-17_09-37-11.gif" width="240"></video></p></td>
-<td align="center"><p align="center"><img src="assets/gifs/doc_2026-05-17_10-27-16.gif" width="240"></video></p></td>
+<td align="center"><p align="center"><img src="assets/gifs/doc_2026-12-27_chat.gif" width="240"></p></td>
+<td align="center"><p align="center"><img src="assets/gifs/doc_2026-12-27_shell.gif" width="240"></p></td>
 </tr>
 <tr>
-<td align="center">Задавайте вопросы и получайте ответы</td>
-<td align="center">Запускайте shell-команды в Linux-окружении на устройстве</td>
-<td align="center">Создавайте файлы и работайте с ними</td>
+<td align="center">Потоковые ответы с живыми вызовами инструментов</td>
+<td align="center">Команды в настоящем образе Ubuntu через PRoot</td>
+</tr>
+<tr align="center">
+<th><p align="center">Воркфлоу</p></th>
+<th><p align="center">Файлы</p></th>
+</tr>
+<tr>
+<td align="center"><p align="center"><img src="assets/gifs/doc_2026-12-27_workflow.gif" width="240"></p></td>
+<td align="center"><p align="center"><img src="assets/gifs/doc_2026-12-27_files.gif" width="240"></p></td>
+</tr>
+<tr>
+<td align="center">Многоагентные пайплайны с предварительной проверкой</td>
+<td align="center">Просмотр воркспейса с подсветкой синтаксиса</td>
 </tr>
 </table>
 
