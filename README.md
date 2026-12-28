@@ -46,17 +46,26 @@ Go through the onboarding screen, and you are ready to go! If you want to set up
 <tr align="center">
 <th><p align="center">Chat</p></th>
 <th><p align="center">Shell in Linux</p></th>
-<th><p align="center">File Operations</p></th>
 </tr>
 <tr>
-<td align="center"><p align="center"><img src="assets/gifs/doc_2026-05-17_09-37-06.gif" width="240"></video></p></td>
-<td align="center"><p align="center"><img src="assets/gifs/doc_2026-05-17_09-37-11.gif" width="240"></video></p></td>
-<td align="center"><p align="center"><img src="assets/gifs/doc_2026-05-17_10-27-16.gif" width="240"></video></p></td>
+<td align="center"><p align="center"><img src="assets/gifs/doc_2026-12-27_chat.gif" width="240"></p></td>
+<td align="center"><p align="center"><img src="assets/gifs/doc_2026-12-27_shell.gif" width="240"></p></td>
 </tr>
 <tr>
-<td align="center">Ask questions, get answers</td>
-<td align="center">Run shell commands in the on-device Linux image</td>
-<td align="center">Create and manage files</td>
+<td align="center">Streaming answers with live tool-call bubbles</td>
+<td align="center">Run commands in a real Ubuntu image via PRoot</td>
+</tr>
+<tr align="center">
+<th><p align="center">Workflows</p></th>
+<th><p align="center">Files</p></th>
+</tr>
+<tr>
+<td align="center"><p align="center"><img src="assets/gifs/doc_2026-12-27_workflow.gif" width="240"></p></td>
+<td align="center"><p align="center"><img src="assets/gifs/doc_2026-12-27_files.gif" width="240"></p></td>
+</tr>
+<tr>
+<td align="center">Multi-agent pipelines you review before they run</td>
+<td align="center">Browse the workspace with syntax highlighting</td>
 </tr>
 </table>
 
