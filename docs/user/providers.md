@@ -52,7 +52,7 @@ Per-model API type: a model can override the provider-level API type — see [Ad
     - **API Type** — usually leave **OpenAI Completions**.
 4. Tap **Save**.
 
-The same fields appear during onboarding on first launch.
+The same fields appear during onboarding on first launch, where DroidClaw also fetches the provider's model list so you can pick the default model.
 
 ## Adding models
 
