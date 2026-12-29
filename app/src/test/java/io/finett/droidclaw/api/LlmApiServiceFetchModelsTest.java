@@ -208,7 +208,25 @@ public class LlmApiServiceFetchModelsTest {
         assertEquals(4096, models.get(1).getContextWindow());
     }
 
-    // ==================== fetchModels against a live server ===================
+    @Test
+    public void parseModelsResponse_llamaCppRealResponse_extractsMetaNctx() throws Exception {
+        // Captured verbatim from llama-server (LFM2.5-350M, -c 8192): GET /v1/models.
+        // The body carries an Ollama-style "models" array and an OpenAI-style "data"
+        // array; the data entries hold meta.n_ctx, which the parser must prefer.
+        String body;
+        try (java.io.InputStream in = getClass().getResourceAsStream("/llamacpp-v1-models-real.json")) {
+            assertNotNull("captured response missing from test classpath", in);
+            body = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        List<Model> models = LlmApiService.parseModelsResponse(body, "openai-completions");
+        assertEquals(1, models.size());
+        assertEquals("lfm2.5-350m", models.get(0).getId());
+        assertEquals(8192, models.get(0).getContextWindow());
+        assertEquals(4096, models.get(0).getMaxTokens());
+    }
+
+
+    // ==================== fetchModels against a live server ====================
 
     private static final class CallbackCapture implements LlmApiService.ModelsCallback {
         final CountDownLatch latch = new CountDownLatch(1);
