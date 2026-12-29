@@ -1043,8 +1043,10 @@ public class LlmApiService {
      * Parses a models-list response body into {@link Model} objects. Supports
      * the OpenAI shape ({@code {"data": [...]}}), a bare JSON array, and the
      * older {@code {"models": [...]}} shape. Entries without an id are skipped;
-     * the display name falls back to the id. Context window and max tokens are
-     * not part of these responses, so they get the app-wide default of 4096.
+     * the display name falls back to the id. The context window is best-effort
+     * extracted from backend-specific fields when present (see
+     * {@link #extractContextLength}); max tokens keep the app-wide default of
+     * 4096 because /models rarely advertises an output cap.
      * Package-private for tests.
      */
     static List<Model> parseModelsResponse(String responseBody, String apiType) {
@@ -1090,11 +1092,60 @@ public class LlmApiService {
             model.setApi(apiType);
             model.setReasoning(false);
             model.setTextInput(true);
-            model.setContextWindow(4096);
+            int contextWindow = extractContextLength(entry);
+            model.setContextWindow(contextWindow > 0 ? contextWindow : 4096);
             model.setMaxTokens(4096);
             models.add(model);
         }
         return models;
+    }
+
+    /**
+     * Best-effort extraction of a model context length from one /models entry.
+     * OpenAI-compatible backends disagree on the field name and where it sits:
+     * some expose {@code context_length}, vLLM-style servers use
+     * {@code max_model_len}, and llama.cpp servers surface {@code n_ctx} either
+     * at the top level or nested under a {@code meta} object. Returns the first
+     * positive value found, or 0 when the entry carries no usable context
+     * information. Package-private for tests.
+     */
+    static int extractContextLength(JsonObject entry) {
+        String[] topLevelFields = {"context_length", "max_model_len", "n_ctx"};
+        for (String field : topLevelFields) {
+            int value = readPositiveInt(entry, field);
+            if (value > 0) {
+                return value;
+            }
+        }
+        if (entry.has("meta") && entry.get("meta").isJsonObject()) {
+            int nested = readPositiveInt(entry.getAsJsonObject("meta"), "n_ctx");
+            if (nested > 0) {
+                return nested;
+            }
+        }
+        return 0;
+    }
+
+    /** Reads a positive int from {@code field}, tolerating numbers sent as strings. */
+    private static int readPositiveInt(JsonObject obj, String field) {
+        if (!obj.has(field) || obj.get(field).isJsonNull()) {
+            return 0;
+        }
+        JsonElement value = obj.get(field);
+        if (!value.isJsonPrimitive()) {
+            return 0;
+        }
+        int parsed;
+        try {
+            if (value.getAsJsonPrimitive().isNumber()) {
+                parsed = value.getAsInt();
+            } else {
+                parsed = Integer.parseInt(value.getAsString().trim());
+            }
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+        return parsed > 0 ? parsed : 0;
     }
 
     private Request.Builder buildOpenAiRequestBuilder(String jsonBody) {

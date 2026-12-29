@@ -29,6 +29,9 @@ import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 /**
  * Tests for {@link LlmApiService#fetchModels}: models-URL derivation from the
  * full chat endpoint, response parsing, auth headers, and error surfacing.
@@ -158,7 +161,54 @@ public class LlmApiServiceFetchModelsTest {
         }
     }
 
-    // ==================== fetchModels against a live server ====================
+    // ==================== extractContextLength ====================
+
+    private static JsonObject obj(String json) {
+        return JsonParser.parseString(json).getAsJsonObject();
+    }
+
+    @Test
+    public void extractContextLength_readsTopLevelFields() {
+        assertEquals(131072, LlmApiService.extractContextLength(obj("{\"context_length\": 131072}")));
+        assertEquals(32768, LlmApiService.extractContextLength(obj("{\"max_model_len\": 32768}")));
+        assertEquals(4096, LlmApiService.extractContextLength(obj("{\"n_ctx\": 4096}")));
+    }
+
+    @Test
+    public void extractContextLength_readsNestedMetaNctx() {
+        assertEquals(8192, LlmApiService.extractContextLength(obj("{\"meta\": {\"n_ctx\": 8192}}")));
+    }
+
+    @Test
+    public void extractContextLength_toleratesStringNumbers() {
+        assertEquals(16384, LlmApiService.extractContextLength(obj("{\"context_length\": \"16384\"}")));
+    }
+
+    @Test
+    public void extractContextLength_prefersFirstAvailableField() {
+        assertEquals(1000, LlmApiService.extractContextLength(
+                obj("{\"context_length\": 1000, \"max_model_len\": 2000, \"n_ctx\": 3000}")));
+    }
+
+    @Test
+    public void extractContextLength_returnsZeroWhenAbsentOrInvalid() {
+        assertEquals(0, LlmApiService.extractContextLength(obj("{\"id\": \"x\"}")));
+        assertEquals(0, LlmApiService.extractContextLength(obj("{\"context_length\": 0}")));
+        assertEquals(0, LlmApiService.extractContextLength(obj("{\"context_length\": -1}")));
+        assertEquals(0, LlmApiService.extractContextLength(obj("{\"context_length\": \"abc\"}")));
+        assertEquals(0, LlmApiService.extractContextLength(obj("{\"meta\": {}}")));
+    }
+
+    @Test
+    public void parseModelsResponse_usesAdvertisedContextLength() {
+        String body = "{\"data\": [{\"id\": \"qwen\", \"context_length\": 32768},"
+                + " {\"id\": \"plain\"}]}";
+        List<Model> models = LlmApiService.parseModelsResponse(body, "openai-completions");
+        assertEquals(32768, models.get(0).getContextWindow());
+        assertEquals(4096, models.get(1).getContextWindow());
+    }
+
+    // ==================== fetchModels against a live server ===================
 
     private static final class CallbackCapture implements LlmApiService.ModelsCallback {
         final CountDownLatch latch = new CountDownLatch(1);
