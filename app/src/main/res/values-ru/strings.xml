@@ -168,6 +168,20 @@
     <string name="onboarding_next">Далее</string>
     <string name="onboarding_skip">Пропустить</string>
     <string name="onboarding_get_started">Начать</string>
+    <string name="onboarding_models_hint">Модели загружаются автоматически после ввода Базового URL и API-ключа.</string>
+    <string name="onboarding_models_fetching">Загрузка моделей\u2026</string>
+    <string name="onboarding_models_none">Эндпоинт не вернул ни одной модели. Проверьте Базовый URL и API-ключ.</string>
+    <string name="onboarding_models_fetch_failed">Не удалось загрузить модели: %1$s</string>
+    <plurals name="onboarding_models_found">
+        <item quantity="one">Найдено %1$d модель</item>
+        <item quantity="few">Найдено %1$d модели</item>
+        <item quantity="many">Найдено %1$d моделей</item>
+        <item quantity="other">Найдено %1$d моделей</item>
+    </plurals>
+    <string name="onboarding_models_title">Выберите модель</string>
+    <string name="onboarding_models_subtitle">Выберите модель, которую агент будет использовать по умолчанию. Изменить её можно позже в настройках.</string>
+    <string name="onboarding_back">Назад</string>
+    <string name="onboarding_retry">Повторить</string>
 
     <!-- Skills -->
     <string name="skills">Навыки</string>

@@ -200,10 +200,10 @@ public class OnboardingFragmentTest {
                 TextInputLayout tilProviderName = fragment.requireView().findViewById(R.id.til_provider_name);
                 TextInputLayout tilBaseUrl = fragment.requireView().findViewById(R.id.til_base_url);
                 TextInputLayout tilApiKey = fragment.requireView().findViewById(R.id.til_api_key);
-                Button btnGetStarted = fragment.requireView().findViewById(R.id.btn_get_started);
+                Button btnNext3 = fragment.requireView().findViewById(R.id.btn_next_3);
 
                 // Try to proceed without filling fields
-                btnGetStarted.performClick();
+                btnNext3.performClick();
 
                 assertNotNull("Provider name error should be set", tilProviderName.getError());
                 assertNotNull("Base URL error should be set", tilBaseUrl.getError());
@@ -229,13 +229,13 @@ public class OnboardingFragmentTest {
                 TextInputEditText etBaseUrl = fragment.requireView().findViewById(R.id.et_base_url);
                 TextInputEditText etApiKey = fragment.requireView().findViewById(R.id.et_api_key);
                 TextInputLayout tilBaseUrl = fragment.requireView().findViewById(R.id.til_base_url);
-                Button btnGetStarted = fragment.requireView().findViewById(R.id.btn_get_started);
+                Button btnNext3 = fragment.requireView().findViewById(R.id.btn_next_3);
 
                 etProviderName.setText("Test Provider");
                 etBaseUrl.setText("invalid-url");
                 etApiKey.setText("test-key");
 
-                btnGetStarted.performClick();
+                btnNext3.performClick();
 
                 assertNotNull("Invalid URL error should be set", tilBaseUrl.getError());
             });
@@ -244,11 +244,11 @@ public class OnboardingFragmentTest {
 
     @Flaky
     @Test
-    public void providerSection_validDataSavesAndCompletes() {
+    public void providerSection_validDataShowsModelSelection() {
         try (FragmentScenario<OnboardingFragment> scenario =
                      FragmentScenario.launchInContainer(OnboardingFragment.class, null, R.style.Theme_DroidClaw)) {
             scenario.onFragment(fragment -> {
-                TestNavHostController navController = attachNavController(fragment, R.id.onboardingFragment);
+                attachNavController(fragment, R.id.onboardingFragment);
                 navigateToProviderSection(fragment);
             });
 
@@ -258,28 +258,29 @@ public class OnboardingFragmentTest {
                 TextInputEditText etProviderName = fragment.requireView().findViewById(R.id.et_provider_name);
                 TextInputEditText etBaseUrl = fragment.requireView().findViewById(R.id.et_base_url);
                 TextInputEditText etApiKey = fragment.requireView().findViewById(R.id.et_api_key);
-                Button btnGetStarted = fragment.requireView().findViewById(R.id.btn_get_started);
+                Button btnNext3 = fragment.requireView().findViewById(R.id.btn_next_3);
 
                 etProviderName.setText("OpenAI");
                 etBaseUrl.setText("https://api.openai.com/v1");
                 etApiKey.setText("sk-test-key");
 
-                btnGetStarted.performClick();
+                btnNext3.performClick();
             });
 
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-
-            // Give apply() time to flush to disk
+            // Let the section transition animation finish.
             try {
-                Thread.sleep(100);
+                Thread.sleep(400);
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
 
-            SettingsManager settingsManager = new SettingsManager(getApplicationContext());
-            assertTrue("Onboarding should be marked as completed",
-                    settingsManager.isOnboardingCompleted());
-            assertEquals("Provider should be saved", 1, settingsManager.getProviderCount());
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+            scenario.onFragment(fragment -> {
+                View sectionModelSelect = fragment.requireView().findViewById(R.id.section_model_select);
+                assertEquals("Model selection section should be visible after valid provider",
+                        View.VISIBLE, sectionModelSelect.getVisibility());
+            });
         }
     }
 
@@ -413,10 +414,16 @@ public class OnboardingFragmentTest {
                         fragment.requireView().findViewById(R.id.et_api_key));
                 assertNotNull("API type dropdown should exist", 
                         fragment.requireView().findViewById(R.id.actv_api_type));
-                assertNotNull("Get Started button should exist", 
-                        fragment.requireView().findViewById(R.id.btn_get_started));
+                assertNotNull("Next button should exist", 
+                        fragment.requireView().findViewById(R.id.btn_next_3));
                 assertNotNull("Skip button should exist", 
                         fragment.requireView().findViewById(R.id.btn_skip_3));
+                assertNotNull("Model list should exist", 
+                        fragment.requireView().findViewById(R.id.rv_models));
+                assertNotNull("Back button should exist", 
+                        fragment.requireView().findViewById(R.id.btn_back_models));
+                assertNotNull("Get Started button should exist", 
+                        fragment.requireView().findViewById(R.id.btn_get_started));
             });
         }
     }
