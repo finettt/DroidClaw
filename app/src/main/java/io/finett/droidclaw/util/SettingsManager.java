@@ -203,6 +203,8 @@ public class SettingsManager {
             initializeDefaults();
         }
 
+        repairLegacyOnboardingDefaultModel();
+
         // Persist once, after load is complete. The flag is cleared before the
         // save so a re-entrant load can never re-trigger it.
         if (needsPersist) {
@@ -348,6 +350,39 @@ public class SettingsManager {
         config.setToolApprovalOverrides(toolApprovalOverrides);
 
         return config;
+    }
+
+    /**
+     * Onboarding used to create a placeholder "default-model" entry and point
+     * the agent config at it. That placeholder never existed at the provider,
+     * so the first chat message failed. Repair legacy configs: drop the
+     * placeholder model and repoint the default at the provider's first
+     * remaining model, or clear it when none is left.
+     */
+    private void repairLegacyOnboardingDefaultModel() {
+        String ref = agentConfig.getDefaultModel();
+        if (ref == null || !ref.contains("/")) {
+            return;
+        }
+        String[] parts = ref.split("/", 2);
+        if (!"default-model".equals(parts[1])) {
+            return;
+        }
+        Provider provider = providers.get(parts[0]);
+        if (provider == null) {
+            return;
+        }
+        Model placeholder = provider.getModelById("default-model");
+        if (placeholder != null) {
+            provider.removeModel(placeholder);
+        }
+        String repaired = "";
+        for (Model model : provider.getModels()) {
+            repaired = parts[0] + "/" + model.getId();
+            break;
+        }
+        agentConfig.setDefaultModel(repaired);
+        needsPersist = true;
     }
 
     public void saveToJson() {
