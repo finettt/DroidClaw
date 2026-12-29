@@ -173,6 +173,18 @@
     <string name="onboarding_next">Next</string>
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_get_started">Get Started</string>
+    <string name="onboarding_models_hint">Models are fetched automatically once Base URL and API key are entered.</string>
+    <string name="onboarding_models_fetching">Fetching models\u2026</string>
+    <string name="onboarding_models_none">The endpoint returned no models. Check the Base URL and API key.</string>
+    <string name="onboarding_models_fetch_failed">Couldn\'t fetch models: %1$s</string>
+    <plurals name="onboarding_models_found">
+        <item quantity="one">%1$d model found</item>
+        <item quantity="other">%1$d models found</item>
+    </plurals>
+    <string name="onboarding_models_title">Choose a model</string>
+    <string name="onboarding_models_subtitle">Pick the model the agent will use by default. You can change this later in Settings.</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_retry">Retry</string>
 
     <!-- Skills UI strings -->
     <string name="skills">Skills</string>

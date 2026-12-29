@@ -199,6 +199,16 @@ public class LlmApiService {
         void onError(String error);
     }
 
+    /**
+     * Callback for {@link #fetchModels}: the models reported by the provider's
+     * models endpoint, or an error message. Delivered on the main thread.
+     */
+    public interface ModelsCallback {
+        void onSuccess(List<Model> models);
+
+        void onError(String error);
+    }
+
     public LlmApiService(SettingsManager settingsManager) {
         this.settingsManager = settingsManager;
         this.gson = new Gson();
@@ -953,6 +963,189 @@ public class LlmApiService {
     @Deprecated
     public void cancelAllRequests() {
         client.dispatcher().cancelAll();
+    }
+
+    /**
+     * Fetches the model list from a provider's models endpoint.
+     *
+     * <p>The Base URL follows the app-wide convention: it is the full chat
+     * endpoint. The models URL is derived by replacing a trailing
+     * {@code /chat/completions}, {@code /messages} or {@code /responses} segment
+     * with {@code /models}; any other URL gets {@code /models} appended.</p>
+     *
+     * @param baseUrl full chat endpoint URL (e.g. {@code .../v1/chat/completions})
+     * @param apiKey  provider API key (may be empty for local servers)
+     * @param apiType one of {@link #API_OPENAI}, {@link #API_OPENAI_RESPONSES},
+     *                {@link #API_ANTHROPIC}
+     */
+    public void fetchModels(String baseUrl, String apiKey, String apiType, ModelsCallback callback) {
+        Request.Builder builder = new Request.Builder().url(buildModelsUrl(baseUrl));
+
+        if (API_ANTHROPIC.equals(apiType)) {
+            builder.addHeader("anthropic-version", ANTHROPIC_VERSION);
+            if (apiKey != null && !apiKey.trim().isEmpty()) {
+                builder.addHeader("x-api-key", apiKey.trim());
+            }
+        } else if (apiKey != null && !apiKey.trim().isEmpty()
+                && !"lm-studio".equalsIgnoreCase(apiKey.trim())) {
+            builder.addHeader("Authorization", "Bearer " + apiKey.trim());
+        }
+
+        client.newCall(builder.build()).enqueue(new Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                Log.e(TAG, "fetchModels: network error", e);
+                mainHandler.post(() -> callback.onError("Network error: " + e.getMessage()));
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) throws IOException {
+                try {
+                    String responseBody = response.body() != null ? response.body().string() : "";
+                    if (!response.isSuccessful()) {
+                        String errMsg = parseApiError(responseBody, response.code(), apiType);
+                        Log.e(TAG, "fetchModels: API error " + response.code());
+                        mainHandler.post(() -> callback.onError(errMsg));
+                        return;
+                    }
+                    List<Model> models = parseModelsResponse(responseBody, apiType);
+                    mainHandler.post(() -> callback.onSuccess(models));
+                } catch (Exception e) {
+                    Log.e(TAG, "fetchModels: parse error", e);
+                    mainHandler.post(() -> callback.onError("Could not read the model list: " + e.getMessage()));
+                }
+            }
+        });
+    }
+
+    /**
+     * Derives the models-list URL from a full chat endpoint URL. The trailing
+     * endpoint segment ({@code chat/completions}, {@code messages},
+     * {@code responses}) is replaced with {@code models}; anything else gets
+     * {@code /models} appended. Package-private for tests.
+     */
+    static String buildModelsUrl(String baseUrl) {
+        String url = baseUrl == null ? "" : baseUrl.trim();
+        while (url.endsWith("/")) {
+            url = url.substring(0, url.length() - 1);
+        }
+        String lower = url.toLowerCase(Locale.ROOT);
+        if (lower.endsWith("/chat/completions")) {
+            return url.substring(0, url.length() - "/chat/completions".length()) + "/models";
+        }
+        if (lower.endsWith("/messages") || lower.endsWith("/responses")) {
+            return url.substring(0, url.lastIndexOf('/')) + "/models";
+        }
+        return url + "/models";
+    }
+
+    /**
+     * Parses a models-list response body into {@link Model} objects. Supports
+     * the OpenAI shape ({@code {"data": [...]}}), a bare JSON array, and the
+     * older {@code {"models": [...]}} shape. Entries without an id are skipped;
+     * the display name falls back to the id. The context window is best-effort
+     * extracted from backend-specific fields when present (see
+     * {@link #extractContextLength}); max tokens keep the app-wide default of
+     * 4096 because /models rarely advertises an output cap.
+     * Package-private for tests.
+     */
+    static List<Model> parseModelsResponse(String responseBody, String apiType) {
+        JsonElement root = JsonParser.parseString(responseBody);
+        JsonArray items = null;
+        if (root.isJsonArray()) {
+            items = root.getAsJsonArray();
+        } else if (root.isJsonObject()) {
+            JsonObject obj = root.getAsJsonObject();
+            if (obj.has("data") && obj.get("data").isJsonArray()) {
+                items = obj.getAsJsonArray("data");
+            } else if (obj.has("models") && obj.get("models").isJsonArray()) {
+                items = obj.getAsJsonArray("models");
+            }
+        }
+        if (items == null) {
+            throw new IllegalStateException("Unexpected models response format");
+        }
+
+        List<Model> models = new ArrayList<>();
+        for (JsonElement element : items) {
+            if (!element.isJsonObject()) {
+                continue;
+            }
+            JsonObject entry = element.getAsJsonObject();
+            if (!entry.has("id") || entry.get("id").isJsonNull()) {
+                continue;
+            }
+            String id = entry.get("id").getAsString().trim();
+            if (id.isEmpty()) {
+                continue;
+            }
+            String name = id;
+            if (entry.has("display_name") && !entry.get("display_name").isJsonNull()) {
+                String display = entry.get("display_name").getAsString().trim();
+                if (!display.isEmpty()) {
+                    name = display;
+                }
+            }
+            Model model = new Model();
+            model.setId(id);
+            model.setName(name);
+            model.setApi(apiType);
+            model.setReasoning(false);
+            model.setTextInput(true);
+            int contextWindow = extractContextLength(entry);
+            model.setContextWindow(contextWindow > 0 ? contextWindow : 4096);
+            model.setMaxTokens(4096);
+            models.add(model);
+        }
+        return models;
+    }
+
+    /**
+     * Best-effort extraction of a model context length from one /models entry.
+     * OpenAI-compatible backends disagree on the field name and where it sits:
+     * some expose {@code context_length}, vLLM-style servers use
+     * {@code max_model_len}, and llama.cpp servers surface {@code n_ctx} either
+     * at the top level or nested under a {@code meta} object. Returns the first
+     * positive value found, or 0 when the entry carries no usable context
+     * information. Package-private for tests.
+     */
+    static int extractContextLength(JsonObject entry) {
+        String[] topLevelFields = {"context_length", "max_model_len", "n_ctx"};
+        for (String field : topLevelFields) {
+            int value = readPositiveInt(entry, field);
+            if (value > 0) {
+                return value;
+            }
+        }
+        if (entry.has("meta") && entry.get("meta").isJsonObject()) {
+            int nested = readPositiveInt(entry.getAsJsonObject("meta"), "n_ctx");
+            if (nested > 0) {
+                return nested;
+            }
+        }
+        return 0;
+    }
+
+    /** Reads a positive int from {@code field}, tolerating numbers sent as strings. */
+    private static int readPositiveInt(JsonObject obj, String field) {
+        if (!obj.has(field) || obj.get(field).isJsonNull()) {
+            return 0;
+        }
+        JsonElement value = obj.get(field);
+        if (!value.isJsonPrimitive()) {
+            return 0;
+        }
+        int parsed;
+        try {
+            if (value.getAsJsonPrimitive().isNumber()) {
+                parsed = value.getAsInt();
+            } else {
+                parsed = Integer.parseInt(value.getAsString().trim());
+            }
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+        return parsed > 0 ? parsed : 0;
     }
 
     private Request.Builder buildOpenAiRequestBuilder(String jsonBody) {
