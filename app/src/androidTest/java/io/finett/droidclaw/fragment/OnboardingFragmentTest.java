@@ -286,6 +286,69 @@ public class OnboardingFragmentTest {
 
     @Flaky
     @Test
+    public void modelFetchFailure_blocksOnboardingCompletion() {
+        // Onboarding must not complete or save a provider when the model fetch
+        // fails; completion requires a successful, non-empty fetch plus an
+        // explicit model selection.
+        try (FragmentScenario<OnboardingFragment> scenario =
+                     FragmentScenario.launchInContainer(OnboardingFragment.class, null, R.style.Theme_DroidClaw)) {
+            scenario.onFragment(fragment -> {
+                attachNavController(fragment, R.id.onboardingFragment);
+                navigateToProviderSection(fragment);
+            });
+
+            scenario.onFragment(fragment -> {
+                TextInputEditText etProviderName = fragment.requireView().findViewById(R.id.et_provider_name);
+                TextInputEditText etBaseUrl = fragment.requireView().findViewById(R.id.et_base_url);
+                TextInputEditText etApiKey = fragment.requireView().findViewById(R.id.et_api_key);
+                Button btnNext3 = fragment.requireView().findViewById(R.id.btn_next_3);
+
+                etProviderName.setText("Unreachable Provider");
+                // Port 9 on loopback refuses connections, so the fetch fails fast.
+                etBaseUrl.setText("http://127.0.0.1:9/v1/chat/completions");
+                etApiKey.setText("test-key");
+
+                btnNext3.performClick();
+            });
+
+            // Let the section transition animation and the failing fetch settle.
+            try {
+                Thread.sleep(2500);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+            scenario.onFragment(fragment -> {
+                View tvModelError = fragment.requireView().findViewById(R.id.tv_model_error);
+                Button btnGetStarted = fragment.requireView().findViewById(R.id.btn_get_started);
+
+                assertEquals("Fetch error should be visible", View.VISIBLE, tvModelError.getVisibility());
+                assertFalse("Get Started must stay disabled after a failed fetch",
+                        btnGetStarted.isEnabled());
+
+                // A forced click must not complete onboarding without models either.
+                btnGetStarted.setEnabled(true);
+                btnGetStarted.performClick();
+            });
+
+            try {
+                Thread.sleep(300);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+
+            SettingsManager settingsManager = new SettingsManager(getApplicationContext());
+            assertFalse("Onboarding must not complete when the model fetch failed",
+                    settingsManager.isOnboardingCompleted());
+            assertEquals("No provider should be saved when the model fetch failed",
+                    0, settingsManager.getProviderCount());
+        }
+    }
+
+    @Flaky
+    @Test
     public void skipButton_completesOnboardingWithoutData() {
         try (FragmentScenario<OnboardingFragment> scenario =
                      FragmentScenario.launchInContainer(OnboardingFragment.class, null, R.style.Theme_DroidClaw)) {
